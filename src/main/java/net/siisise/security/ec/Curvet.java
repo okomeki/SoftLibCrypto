@@ -30,6 +30,10 @@ public class Curvet<P extends Curvet.Pointt> extends EllipticCurve {
             super(x, y);
         }
 
+        public Pointt(BigInteger x, BigInteger y, BigInteger z) {
+            super(x, y, z);
+        }
+
         @Override
         public Pointt x(BigInteger k) {
             throw new IllegalStateException();

@@ -15,16 +15,16 @@
  */
 package net.siisise.security.sign;
 
-import net.siisise.security.ec.EdWards25519;
-import net.siisise.security.ec.EdWards448;
-import net.siisise.security.ec.EdWards;
 import net.siisise.iso.asn1.ASN1Util;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
 import net.siisise.lang.Bin;
+import net.siisise.security.ec.EdWards;
+import net.siisise.security.ec.EdWards25519;
+import net.siisise.security.ec.EdWards448;
 import net.siisise.security.key.EdDSAPrivateKey;
 import net.siisise.security.key.EdDSAPublicKey;
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  *

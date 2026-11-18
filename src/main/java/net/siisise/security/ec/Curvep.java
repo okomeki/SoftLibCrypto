@@ -30,6 +30,10 @@ class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
             super(x, y);
         }
 
+        Pointp(BigInteger x, BigInteger y, BigInteger z) {
+            super(x, y, z);
+        }
+
         public Pointp x(BigInteger n) {
             throw new IllegalStateException();
         }

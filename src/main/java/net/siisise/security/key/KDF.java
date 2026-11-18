@@ -17,7 +17,8 @@ package net.siisise.security.key;
 
 /**
  * 鍵導出関数.
- * 擬似的な共通鍵を生成する
+ * 擬似的な共通鍵を生成する.
+ * cost, salt, password, 出力length などの要素が必要
  * ASN.1 から出力まで繋げる予定
  */
 public interface KDF {

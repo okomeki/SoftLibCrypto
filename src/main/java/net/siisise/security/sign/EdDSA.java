@@ -19,6 +19,8 @@ import java.math.BigInteger;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import net.siisise.block.ByteBlock;
+import net.siisise.block.ReadablePoolBlock;
 import net.siisise.block.ReadableBlock;
 import net.siisise.io.Input;
 import net.siisise.io.Output;
@@ -68,7 +70,6 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
 
     byte[] dom;
     Input block = new PacketA();
-//    MultiBlock block = new MultiBlock(List.of());
 
     public EdDSA() {
     }
@@ -109,10 +110,10 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
             H.update(src, offset, length);
         }
 //        EditBlock edit = EditBlock.wrap(src, offset, length);
-        ((Output)block).write(src, offset, length);
+        ((Output) block).write(src, offset, length);
 //        block.addDirectNext(edit);
     }
-    
+
     public void write(ReadableBlock src, int offset, int length) {
         ReadableBlock b = src.sub(offset, length);
         write(b);
@@ -123,18 +124,28 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
         long p;
         long ret = src.length();
         if (src instanceof ReadableBlock) {
-            ReadableBlock b;
-            b = (ReadableBlock)src;
+            ReadableBlock b = (ReadableBlock) src;
+            if (block instanceof PacketA) {
+                ReadableBlock s = new ByteBlock(block.toByteArray());
+                block = new ReadablePoolBlock();
+                ((ReadablePoolBlock) block).addDirectNext(s);
+            }
             p = b.backLength();
-            H.update(src);
-            b.seek(p);
+            if (p != 0) {
+                b = b.sub(p, ret);
+            }
+            H.update(b);
+            b.seek(0);
+
             block = b;
         } else {
-            ((Output)block).write(src);
+            byte[] d = src.toByteArray();
+            H.update(d);
+            ((Output) block).write(d);
         }
         return ret;
     }
-    
+
     /**
      * 秘密鍵.
      * RFC 8410 CurvePrivateKey の形式
@@ -196,7 +207,10 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
         H.update(dom);
         H.update(R);
         H.update(pkey.getA());
-        //block.seek(0);
+        
+        if (block instanceof ReadableBlock) {
+            ((ReadableBlock)block).seek(0);
+        }
         //byte[] phM = block.toByteArray(); //curve.PH(); // PH(M)
         H.update(block);
         //H.update(phM);

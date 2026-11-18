@@ -190,14 +190,22 @@ public class EllipticCurve {
     public static final ECCurvet sect239k1;
     public static final ECCurvet sect283k1;
     public static final ECCurvet sect283r1;
+    public static final ECCurvet sect409k1;
+    public static final ECCurvet sect409r1;
+    public static final ECCurvet sect571k1;
+    public static final ECCurvet sect571r1;
 
     @Deprecated
     public static final ECCurvet K163; // sect163k1 廃止
     public static final ECCurvet B163; // sect163r2
     public static final ECCurvet K233; // sect233k1
+    public static final ECCurvet B233; // sect233r1
     public static final ECCurvet K283; // sect283k1
     public static final ECCurvet B283; // sect283r1
+    public static final ECCurvet K409; // sect409k1
     public static final ECCurvet B409; // sect409r1
+    public static final ECCurvet K571; // sect571k1
+    public static final ECCurvet B571; // sect571r1
     
     // EdDSA / ECDH
 //    public static Curve X25519;
@@ -313,7 +321,7 @@ public class EllipticCurve {
                 new BigInteger("01db537dece819b7f70f555a67c427a8cd9bf18aeb9b56e0c11056fae6a3", 16),
                 new BigInteger("8000000000000000000000000000069d5bb915bcd46efb1ad5f173abdf", 16),
                 4);
-        sect233r1 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.27"),
+        sect233r1 = B233 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.27"),
                 new BigInteger("020000000000000000000000000000000000000004000000000000000001", 16),
                 1,
                 new BigInteger("0066647EDE6C332C7F8C0923BB58213B333B20E9CE4281FE115F7D8F90AD",16),
@@ -377,13 +385,37 @@ public class EllipticCurve {
                 new BigInteger("011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650", 16),
                 new BigInteger("01fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffa51868783bf2f966b7fcc0148f709a5d03bb5c9b8899c47aebb6fb71e91386409", 16),
                 1);
-        B409 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.37"),
+        sect409k1 = K409 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.36"),
+                BigInteger.ONE.shiftLeft(409).add(BigInteger.ONE.shiftLeft(87)).add(BigInteger.ONE),
+                0,
+                BigInteger.ONE,
+                new BigInteger("060f05f658f49c1ad3ab1890f7184210efd0987e307c84c27accfb8f9f67cc2c460189eb5aaaa62ee222eb1b35540cfe9023746", 16),
+                new BigInteger("1e369050b7c4e42acba1dacbf04299c3460782f918ea427e6325165e9ea10e3da5f6c42e9c55215aa9ca27a5863ec48d8e0286b", 16),
+                new BigInteger("7ffffffffffffffffffffffffffffffffffffffffffffffffffe5f83b2d4ea20400ec4557d5ed3e3e7ca5b4b5c83b8e01e5fcf", 16),
+                4);
+        sect409r1 = B409 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.37"),
                 BigInteger.ONE.shiftLeft(409).add(BigInteger.ONE.shiftLeft(87)).add(BigInteger.ONE),
                 1,
                 new BigInteger("0021a5c2c8ee9feb5c4b9a753b7b476b7fd6422ef1f3dd674761fa99d6ac27c8a9a197b272822f6cd57a55aa4f50ae317b13545f", 16),
                 new BigInteger("015d4860d088ddb3496b0c6064756260441cde4af1771d4db01ffe5b34e59703dc255a868a1180515603aeab60794e54bb7996a7", 16),
                 new BigInteger("0061b1cfab6be5f32bbfa78324ed106a7636b9c5a7bd198d0158aa4f5488d08f38514f1fdf4b4f40d2181b3681c364ba0273c706", 16),
                 new BigInteger("010000000000000000000000000000000000000000000000000001e2aad6a612f33307be5fa47c3c9e052f838164cd37d9a21173", 16),
+                2);
+        sect571k1 = K571 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.38"),
+                BigInteger.ONE.shiftLeft(571).add(BigInteger.valueOf(0x425)),
+                0,
+                BigInteger.ONE,
+                new BigInteger("026eb7a859923fbc82189631f8103fe4ac9ca2970012d5d46024804801841ca44370958493b205e647da304db4ceb08cbbd1ba39494776fb988b47174dca88c7e2945283a01c8972", 16),
+                new BigInteger("0349dc807f4fbf374f4aeade3bca95314dd58cec9f307a54ffc61efc006d8a2c9d4979c0ac44aea74fbebbb9f772aedcb620b01a7ba7af1b320430c8591984f601cd4c143ef1c7a3", 16),
+                new BigInteger("020000000000000000000000000000000000000000000000000000000000000000000000131850e1f19a63e4b391a8db917f4138b630d84be5d639381e91deb45cfe778f637c1001", 16),
+                4);
+        sect571r1 = B571 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.39"),
+                BigInteger.ONE.shiftLeft(571).add(BigInteger.valueOf(0x425)),
+                1,
+                new BigInteger("02f40e7e2221f295de297117b7f3d62f5c6a97ffcb8ceff1cd6ba8ce4a9a18ad84ffabbd8efa59332be7ad6756a66e294afd185a78ff12aa520e4de739baca0c7ffeff7f2955727a", 16),
+                new BigInteger("0303001d34b856296c16c0d40d3cd7750a93d1d2955fa80aa5f40fc8db7b2abdbde53950f4c0d293cdd711a35b67fb1499ae60038614f1394abfa3b4c850d927e1e7769c8eec2d19", 16),
+                new BigInteger("037bf27342da639b6dccfffeb73d69d78c6c27a6009cbbca1980f8533921e8a684423e43bab08a576291af8f461bb2a8b3531d2f0485c19b16e2f1516e23dd3c1a4827af1b8ac15b", 16),
+                new BigInteger("03ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe661ce18ff55987308059b186823851ec7dd9ca1161de93d5174d66e8382e9bb2fe84e47", 16),
                 2);
     }
 

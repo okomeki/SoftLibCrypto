@@ -102,8 +102,7 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         }
 
         ECPointp(BigInteger x, BigInteger y, BigInteger z) {
-            super(x, y);
-            this.z = z;
+            super(x, y, z);
         }
 
         /**
@@ -130,7 +129,7 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
          */
         @Override
         public byte[] encXY() {
-            reset();
+//            reset();
             if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
                 return new byte[]{0};
             } else {
@@ -201,10 +200,10 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
                 return u.equals(BigInteger.ZERO) ? x2() : NULL;
             }
             // 4. xが異なる2点
-            BigInteger u2 = pow(u, 2);
+            BigInteger u2 = pow(u, BigInteger.TWO);
             BigInteger zu2 = mul(z, u2);
-            BigInteger v2 = pow(v, 2);
-            BigInteger v3 = pow(v, 3);
+            BigInteger v2 = pow(v, BigInteger.TWO);
+            BigInteger v3 = pow(v, THREE);
             BigInteger X3 = mul(v, sub(mul(q.z, sub(zu2, mul(x.shiftLeft(1), v2))), v3));
             BigInteger Y3 = add(mul(q.z, sub(sub(mul(THREE.multiply(x), mul(u, v2)), mul(y, v3)), mul(zu2, u))), mul(u, v3));
             BigInteger Z3 = mul(mul(v3, z), q.z);
@@ -216,13 +215,13 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
             if (y.equals(BigInteger.ZERO)) {
                 return NULL;
             }
-            BigInteger zz = pow(z, 2);
+            BigInteger zz = pow(z, BigInteger.TWO);
             BigInteger y2 = y.shiftLeft(1);
             BigInteger yz2 = mul(y2, z);
-            BigInteger w = add(mul(THREE, pow(x, 2)), mul(a, zz));
-            BigInteger X3 = mul(yz2, sub(pow(w, 2), mul(BigInteger.TWO.multiply(x), mul(yz2, y2))));
-            BigInteger Y3 = sub(mul(pow(y2, 2), mul(z, sub(mul(mul(THREE, w), x), mul(yz2, y)))), pow(w, 3));
-            BigInteger Z3 = pow(yz2, 3);
+            BigInteger w = add(mul(THREE, pow(x, BigInteger.TWO)), mul(a, zz));
+            BigInteger X3 = mul(yz2, sub(pow(w, BigInteger.TWO), mul(BigInteger.TWO.multiply(x), mul(yz2, y2))));
+            BigInteger Y3 = sub(mul(pow(y2, BigInteger.TWO), mul(z, sub(mul(mul(THREE, w), x), mul(yz2, y)))), pow(w, THREE));
+            BigInteger Z3 = pow(yz2, THREE);
             return new ECPointp(X3, Y3, Z3);
         }
 

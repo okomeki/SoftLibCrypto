@@ -15,7 +15,6 @@
  */
 package net.siisise.security.mac;
 
-import java.util.Arrays;
 import net.siisise.io.Output;
 import net.siisise.security.sign.SignVerify;
 

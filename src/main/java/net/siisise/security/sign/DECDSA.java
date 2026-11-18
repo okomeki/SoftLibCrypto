@@ -31,6 +31,7 @@ public class DECDSA extends ECDSA {
 
     /**
      * 署名用.
+     *
      * @param prv 秘密鍵
      * @param h ダイジェスト関数
      */
@@ -41,7 +42,7 @@ public class DECDSA extends ECDSA {
     /**
      * 検証用.
      * 検証では変更点なし.
-     * 
+     *
      * @param pub 公開鍵
      * @param h ダイジェスト関数
      */
@@ -49,22 +50,26 @@ public class DECDSA extends ECDSA {
         super(pub, h);
     }
 
+    @Override
     BigInteger genK(byte[] h) {
         return genK(h, md, prv.getS(), E.getN());
     }
-    
+
     /**
      * ハッシュ値から乱数の代わりになるものを生成.
      * HMAC_DRBG らしい.
-     * 
+     *
      * @param h HMAC_DRBGのnonce 3.2. a. h1 = H(m) 本文digest
+     * @param md ハッシュ関数
+     * @param x 秘密鍵
+     * @param q 楕円 order
      * @return k
      */
     static BigInteger genK(byte[] h, MessageDigest md, BigInteger x, BigInteger q) {
         Deterministic de = new Deterministic(q);
 
         // 3.2. kの生成
-        int qlen = de.qlen;
+        md.reset();
         HMAC hmac = new HMAC(md);
         // hlen 仕様ではbit ここではbyte
         int hlen = md.getDigestLength();
@@ -91,7 +96,6 @@ public class DECDSA extends ECDSA {
 
         // f.
         // K = HMAC_K(V || 0x01 || int2octets(x) || bits2octets(h1))
-
         hmac.update(V);
         hmac.update(new byte[]{1});
         hmac.update(ox); // 秘密鍵 x [1, q-1]
@@ -109,7 +113,7 @@ public class DECDSA extends ECDSA {
             V = hmac.sign();
 
             // h. 2.
-            while (T.size() * 8 < qlen) {
+            while (T.size() * 8 < de.qlen) {
                 hmac.update(V);
                 V = hmac.sign();
                 T.put(V);
@@ -126,6 +130,7 @@ public class DECDSA extends ECDSA {
 
         } while ((BigInteger.ZERO.compareTo(k) >= 0)
                 || (k.compareTo(q) >= 0));
+        md.reset();
         return k;
     }
 
@@ -139,8 +144,7 @@ public class DECDSA extends ECDSA {
         // 1. H(m) から qを法とする整数に変換
         byte[] h = md.digest();
 
-        BigInteger q = E.getN(); // order
-        BigInteger k = genK(h, md, prv.getS(), q);
+        BigInteger k = genK(h);
 
         return sign(h, k);
     }
