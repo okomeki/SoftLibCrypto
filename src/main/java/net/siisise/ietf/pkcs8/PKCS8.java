@@ -47,7 +47,7 @@ import net.siisise.security.sign.RSASSA_PSS;
 public class PKCS8 {
     
     public static final OBJECTIDENTIFIER PKCS = net.siisise.ietf.pkcs1.PKCS1.PKCS; // new OBJECTIDENTIFIER("1.2.840.113549.1");
-    public static final OBJECTIDENTIFIER PKCS1 = net.siisise.ietf.pkcs1.PKCS1.PKCS1;
+//    public static final OBJECTIDENTIFIER PKCS1 = net.siisise.ietf.pkcs1.PKCS1.PKCS1;
     public static final OBJECTIDENTIFIER rsaEncryption = net.siisise.ietf.pkcs1.PKCS1.rsaEncryption;
     public static final OBJECTIDENTIFIER RSASSA_PSS_SHAKE128 = RSASSA_PSS.RSASSA_PSS_SHAKE128;
     public static final OBJECTIDENTIFIER RSASSA_PSS_SHAKE256 = RSASSA_PSS.RSASSA_PSS_SHAKE256;

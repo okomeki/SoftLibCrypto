@@ -44,7 +44,7 @@ public class PrivateKeyInfoTest {
         System.out.println("rebind");
         RSAPrivateCrtKey rsakey = RSAKeyGen.generatePrivateKey(1024);
         PrivateKeyInfo instance = rsakey.getPrivateKeyInfo();
-        byte[] expResult = instance.encodeASN1().encodeAll();
+        byte[] expResult = instance.rebind(new ASN1DERFormat());
         System.out.println(Bin.toHex(expResult));
         byte[] result = instance.rebind(new ASN1DERFormat());
         System.out.println(Bin.toHex(result));

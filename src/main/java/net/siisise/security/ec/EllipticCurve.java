@@ -42,6 +42,12 @@ public class EllipticCurve {
             this.x = x;
             this.y = y;
         }
+        
+        Point(BigInteger x, BigInteger y, BigInteger z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
 
         public BigInteger getX() {
             reset();
@@ -182,29 +188,76 @@ public class EllipticCurve {
     public static final ECCurvep secp192k1; // SEC 2
     public static final ECCurvep secp256k1;
 
+    @Deprecated
     public static final ECCurvet sect163k1;
     public static final ECCurvet sect163r1;
     public static final ECCurvet sect163r2;
+    @Deprecated
     public static final ECCurvet sect233k1;
+    @Deprecated
     public static final ECCurvet sect233r1;
     public static final ECCurvet sect239k1;
+    @Deprecated
     public static final ECCurvet sect283k1;
+    @Deprecated
     public static final ECCurvet sect283r1;
+    @Deprecated
     public static final ECCurvet sect409k1;
+    @Deprecated
     public static final ECCurvet sect409r1;
+    @Deprecated
     public static final ECCurvet sect571k1;
+    @Deprecated
     public static final ECCurvet sect571r1;
 
+    /**
+     * K-163.
+     * FIPS 186-4.
+     * NIST SP 800-186 3.3.1.1.
+     * @deprecated
+     */
     @Deprecated
     public static final ECCurvet K163; // sect163k1 廃止
+
+    /**
+     * B-163.
+     * FIPS 186-4.
+     * NIST SP 800-186 3.3.2.1.
+     */
+    @Deprecated
     public static final ECCurvet B163; // sect163r2
+
+    /**
+     * K-233.
+     * NIST SP 800-186 3.3.1.2.
+     * @deprecated
+     */
+    @Deprecated
     public static final ECCurvet K233; // sect233k1
+
+    /**
+     * B-233.
+     * NIST SP 800-186 3.3.2.2.
+     * @deprecated
+     */
+    @Deprecated
     public static final ECCurvet B233; // sect233r1
+
+    /**
+     * K-283.
+     * NIST SP 800-186 3.3.1.3.
+     */
+    @Deprecated
     public static final ECCurvet K283; // sect283k1
+    @Deprecated
     public static final ECCurvet B283; // sect283r1
+    @Deprecated
     public static final ECCurvet K409; // sect409k1
+    @Deprecated
     public static final ECCurvet B409; // sect409r1
+    @Deprecated
     public static final ECCurvet K571; // sect571k1
+    @Deprecated
     public static final ECCurvet B571; // sect571r1
     
     // EdDSA / ECDH
