@@ -32,7 +32,8 @@ import net.siisise.itu_t.x501.Name;
  * RFC 5280 4.1.1.1. tbsCertificate
  */
 public class TBSCertificate {
-    @Explicit(tag=0)
+
+    @Explicit(tag = 0)
     public int version;
     public BigInteger serialNumber;
     public AlgorithmIdentifier signature;
@@ -40,11 +41,11 @@ public class TBSCertificate {
     public Validity validity;
     public Name subject;
     public SubjectPublicKeyInfo subjectPublicKeyInfo;
-    @Implicit(tag=1)
+    @Implicit(tag = 1)
     public BITSTRING issuerUniqueID;
-    @Implicit(tag=2)
+    @Implicit(tag = 2)
     public BITSTRING subjectUniqueID;
-    @Explicit(tag=3)
+    @Explicit(tag = 3)
     public List<Extension> extensions;
 
     public <T> T rebind(TypeFormat<T> format) {
@@ -53,20 +54,20 @@ public class TBSCertificate {
         cert.put("serialNumber", serialNumber);
         cert.put("signature", signature);
         cert.put("issuer", issuer);
-        cert.put("validity",validity);
+        cert.put("validity", validity);
         cert.put("subject", subject);
         cert.put("subjectPublicKeyInfo", subjectPublicKeyInfo);
-        if ( issuerUniqueID != null ) {
+        if (issuerUniqueID != null) {
             cert.putImplicit("issuerUniqueID", 1, issuerUniqueID);
         }
-        if ( subjectUniqueID != null ) {
+        if (subjectUniqueID != null) {
             cert.putImplicit("subjectUniqueID", 2, subjectUniqueID);
         }
-        if ( extensions != null && !extensions.isEmpty() ) {
+        if (extensions != null && !extensions.isEmpty()) {
             ASN1Convert a1c = new ASN1Convert();
             cert.putExplicit("extensions", 3, a1c.listFormat(extensions));
         }
-        return (T)cert.rebind(format);
+        return (T) cert.rebind(format);
     }
 
 }

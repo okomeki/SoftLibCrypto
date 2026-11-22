@@ -158,10 +158,10 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
 
             BigInteger rx = gf.add(xx, gf.mul(y, z));
 
-            BigInteger x2 = gf.add(gf.mul(rx, rx), gf.mul(rx, xz), gf.mul(a, xz2));
+            BigInteger x2 = gf.add(gf.mul(rx, gf.add(rx, xz)), gf.mul(a, xz2));
             BigInteger x3 = gf.mul(x2, xz);
 
-            BigInteger y3 = gf.add(gf.mul(gf.mul(xx, xx), xz), gf.mul(gf.add(rx, xz), x2));
+            BigInteger y3 = gf.add(gf.mul(gf.add(gf.mul(xx, xx), x2), xz), gf.mul(rx, x2));
 
             return new ECPointt(x3, y3, xz3);
         }

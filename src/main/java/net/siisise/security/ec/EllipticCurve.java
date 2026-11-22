@@ -186,8 +186,12 @@ public class EllipticCurve {
     public static final ECCurvep secp160r1; // SEC 2
     public static final ECCurvep secp160r2; // SEC 2
     public static final ECCurvep secp192k1; // SEC 2
+    public static final ECCurvep secp192r1;
+    public static final ECCurvep secp256r1;
     public static final ECCurvep secp256k1;
 
+    @Deprecated
+    public static final ECCurvet sect113r1; // 仮
     @Deprecated
     public static final ECCurvet sect163k1;
     public static final ECCurvet sect163r1;
@@ -267,7 +271,7 @@ public class EllipticCurve {
 //    public static EdWards Ed448;
     static {
 
-        P192 = new ECCurvep(new OBJECTIDENTIFIER("1.2.840.10045.3.1.1"),
+        secp192r1 = P192 = new ECCurvep(new OBJECTIDENTIFIER("1.2.840.10045.3.1.1"),
                 new BigInteger("fffffffffffffffffffffffffffffffeffffffffffffffff", 16), // p
                 -3, // new BigInteger("fffffffffffffffffffffffffffffffefffffffffffffffc", 16), // a
                 new BigInteger("64210519e59c80e70fa7e9ab72243049feb8deecc146b9b1", 16), // b
@@ -275,7 +279,7 @@ public class EllipticCurve {
                 new BigInteger("07192b95ffc8da78631011ed6b24cdd573f977a11e794811", 16), // Gy
                 new BigInteger("ffffffffffffffffffffffff99def836146bc9b1b4d22831", 16), // n
                 1); // h
-        P256 = new ECCurvep(new OBJECTIDENTIFIER("1.2.840.10045.3.1.7"),
+        secp256r1 = P256 = new ECCurvep(new OBJECTIDENTIFIER("1.2.840.10045.3.1.7"),
                 new BigInteger("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff", 16), // p
                 -3, // new BigInteger("ffffffff00000001000000000000000000000000fffffffffffffffffffffffc", 16), // a
                 new BigInteger("5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b", 16), // b
@@ -307,6 +311,14 @@ public class EllipticCurve {
                 new BigInteger("76310804F12E549BDB011C103089E73510ACB275FC312A5DC6B76553F0CA", 16),
                 new BigInteger("2000000000000000000000000000005A79FEC67CB6E91F1C1DA800E478A5", 16),
                 4);
+        sect113r1 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.4"),
+                new BigInteger("010000000000000000000000000201", 16),
+                new BigInteger("003088250ca6e7c7fe649ce85820f7", 16),
+                new BigInteger("00e8bee4d3e2260744188be0e9c723", 16),
+                new BigInteger("009d73616f35f4ab1407d73562c10f", 16),
+                new BigInteger("00a52830277958ee84d1315ed31886", 16),
+                new BigInteger("0100000000000000d9ccec8a39e56f", 16),
+                2);
         secp160r1 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.8"),
                 new BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFF", 16), // p
                 -3, //new BigInteger("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFC",16),  // a
