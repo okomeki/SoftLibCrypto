@@ -16,8 +16,6 @@
 package net.siisise.security.ec;
 
 import java.math.BigInteger;
-import net.siisise.ietf.pkcs1.PKCS1;
-import net.siisise.io.PacketA;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.security.math.BIGF;
 
@@ -26,17 +24,17 @@ import net.siisise.security.math.BIGF;
  * B系
  * y^2 + xy = x^3 + ax^2 + b
  *
- * @param <P>
+ * @param <P> ECPoint型
  */
 public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements ECCurve {
 
     static final BigInteger THREE = BigInteger.valueOf(3);
 
     public final ECPointt NULL = new ECPointt(BigInteger.ZERO, BigInteger.ONE) {
-        @Override
         /**
          * 1. O + O = O 2. (x,y) + O = O + (x, y) = (x, y)
          */
+        @Override
         public ECPointt add(ECPointt a) {
             return a;
         }
@@ -44,46 +42,19 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
 
     public class ECPointt extends Pointt implements ECPoint<ECPointt> {
 
-        public ECPointt(BigInteger x, BigInteger y) {
+        ECPointt(BigInteger x, BigInteger y) {
             super(x, y);
         }
 
-        public ECPointt(BigInteger x, BigInteger y, BigInteger z) {
+        ECPointt(BigInteger x, BigInteger y, BigInteger z) {
             super(x, y, z);
-        }
-
-        @Override
-        public byte[] encXY() {
-            if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
-                return new byte[]{0};
-            } else {
-                PacketA d = new PacketA();
-                d.write(4);
-                d.write(encX());
-                d.write(encY());
-                return d.toByteArray();
-            }
-        }
-
-        @Override
-        public byte[] encX() {
-            reset();
-            int qlen = (p.bitLength() + 7) / 8;
-            return PKCS1.I2OSP(x, qlen);
-        }
-
-        @Override
-        public byte[] encY() {
-            reset();
-            int qlen = (p.bitLength() + 7) / 8;
-            return PKCS1.I2OSP(y, qlen);
         }
 
         /**
          * n倍
          *
-         * @param n
-         * @return
+         * @param n 倍数
+         * @return 倍座標
          */
         @Override
         public P x(BigInteger n) {
@@ -98,7 +69,7 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
             }
             return (P) r;
         }
-
+        
         /**
          * SEC 1 2.2.2. F_2^m 上の楕円曲線 加法規則 SP 800-186 A.2.
          *
@@ -112,33 +83,33 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
                 return this;
             }
             // 3.
-            BigInteger x1 = gf.mul(x, q.z);
-            BigInteger x2 = gf.mul(q.x, z);
-            BigInteger y1 = gf.mul(y, q.z);
-            BigInteger y2 = gf.mul(q.y, z);
+            BigInteger x1 = mul(x, q.z);
+            BigInteger x2 = mul(q.x, z);
+            BigInteger y1 = mul(y, q.z);
+            BigInteger y2 = mul(q.y, z);
+
             if (x1.equals(x2)) {
                 // 5.
                 return y1.equals(y2) ? x2() : NULL;
             }
 
-            BigInteger zd = gf.mul(z, q.z);
+            BigInteger zd = mul(z, q.z);
 
             // 4. 2点が異なる場合
             // x3 = λ^2 + λ + x_1 + x_2 + a
             // y3 = λ(x1 + x3) + x3 + y1
-            BigInteger xa = gf.add(x1, x2);
-            BigInteger xa2 = gf.mul(xa, xa);
-            BigInteger ya = gf.add(y1, y2);
-            BigInteger xya = gf.add(xa, ya);
-            BigInteger xyd = gf.mul(xa, ya);
+            BigInteger xa = sub(x1, x2);
+            BigInteger xa2 = pow(xa, BigInteger.TWO);
+            BigInteger ya = sub(y1, y2);
+            BigInteger ya2 = pow(ya, BigInteger.TWO);
+            BigInteger xyd = mul(xa, ya);
 
-            BigInteger aps = gf.add(gf.mul(a, zd), xa);
-            BigInteger apsx2 = gf.mul(aps, xa2);
-            BigInteger xyys = gf.mul(xya, ya);
-            BigInteger x3x1s = gf.mul(xyys, zd);
-            BigInteger x3 = gf.mul(gf.add(x3x1s, apsx2), xa);
-            BigInteger y3 = gf.add(gf.mul(ya, x3x1s), gf.mul(xa, gf.add(gf.mul(xyd, gf.add(aps, x1)), gf.mul(xa2, y1))), x3);
-            BigInteger zz = gf.mul(xa2, gf.mul(xa, zd)); //gf.mul(zd, xdb2);
+            BigInteger aps = add(mul(a, zd), xa);
+            BigInteger apsx2 = mul(aps, xa2);
+            BigInteger x3x1s = mul(add(xyd, ya2), zd);
+            BigInteger x3 = mul(add(x3x1s, apsx2), xa);
+            BigInteger y3 = add(mul(ya, x3x1s), mul(xa, add(mul(xyd, add(aps, x1)), mul(xa2, y1))), x3);
+            BigInteger zz = mul(xa2, mul(xa, zd)); //gf.mul(zd, xdb2);
 
             return new ECPointt(x3, y3, zz);
         }
@@ -151,17 +122,17 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
          */
         ECPointt x2() {
 
-            BigInteger xx = gf.mul(x, x);
-            BigInteger xz = gf.mul(x, z);
-            BigInteger xz2 = gf.pow(xz, BigInteger.TWO);
-            BigInteger xz3 = gf.pow(xz, THREE);
+            BigInteger xx = mul(x, x);
+            BigInteger xz = mul(x, z);
+            BigInteger xz2 = pow(xz, BigInteger.TWO);
+            BigInteger xz3 = pow(xz, THREE);
 
-            BigInteger rx = gf.add(xx, gf.mul(y, z));
+            BigInteger rx = add(xx, mul(y, z));
 
-            BigInteger x2 = gf.add(gf.mul(rx, gf.add(rx, xz)), gf.mul(a, xz2));
-            BigInteger x3 = gf.mul(x2, xz);
+            BigInteger x2 = add(mul(rx, add(rx, xz)), mul(a, xz2));
+            BigInteger x3 = mul(x2, xz);
 
-            BigInteger y3 = gf.add(gf.mul(gf.add(gf.mul(xx, xx), x2), xz), gf.mul(rx, x2));
+            BigInteger y3 = add(mul(add(mul(xx, xx), x2), xz), mul(rx, x2));
 
             return new ECPointt(x3, y3, xz3);
         }
@@ -170,11 +141,18 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
         void reset() {
             if (!z.equals(BigInteger.ONE)) {
                 BigInteger inv = gf.inv(z);
-                x = gf.mul(x, inv);
-                y = gf.mul(y, inv);
+                x = mul(x, inv);
+                y = mul(y, inv);
                 z = BigInteger.ONE;
             }
         }
+
+        BigInteger add(BigInteger a, BigInteger... b) {
+            for (BigInteger bb : b) {
+                a = gf.add(a, bb);
+            }
+            return a;
+        }        
     }
 
     public final BigInteger a;
@@ -227,6 +205,24 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
         return (P) new ECPointt(x, y);
     }
 
+    /**
+     * 
+     * @param x
+     * @param yf 奇数フラグ
+     * @return 
+     */
+    @Override
+    public P toPoint(BigInteger x, boolean yf) {
+        if (BigInteger.ZERO.equals(x)) {
+            int m = n.bitLength();
+            BigInteger s = BigInteger.ONE.shiftLeft(m);
+            return toPoint(x, gf.pow(b,s));
+        }
+        
+        BigInteger y;
+        throw new UnsupportedOperationException("まだない");
+    }
+
     @Override
     public ECPointt getG() {
         return G;
@@ -235,6 +231,30 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
     @Override
     public ECPointt xG(BigInteger n) {
         return G.x(n);
+    }
+
+    BigInteger add(BigInteger a, BigInteger... b) {
+        for (BigInteger bb : b) {
+            a = gf.add(a, bb);
+        }
+        return a;
+    }
+
+    BigInteger sub(BigInteger a, BigInteger b) {
+        return gf.add(a, b);
+    }
+
+    @Override
+    BigInteger mul(BigInteger a, BigInteger b) {
+        return gf.mul(a, b);
+    }
+
+    BigInteger pow(BigInteger a, BigInteger n) {
+        return gf.pow(a, n);
+    }
+    
+    BigInteger inv(BigInteger a) {
+        return gf.inv(a);
     }
 
 }

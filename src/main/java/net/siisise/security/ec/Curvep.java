@@ -22,7 +22,7 @@ import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
  * Fp な曲線.
  * generator
  */
-class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
+abstract class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
 
     public class Pointp extends Point {
 
@@ -34,8 +34,11 @@ class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
             super(x, y, z);
         }
 
-        public Pointp x(BigInteger n) {
-            throw new IllegalStateException();
+        protected final BigInteger add(BigInteger a, BigInteger... b) {
+            for (BigInteger i : b) {
+                a = a.add(i);
+            }
+            return a.mod(p);
         }
     }
     /**
@@ -57,6 +60,14 @@ class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
         G = toPoint(Gx, Gy);
     }
 
+    /**
+     * 楕円曲線.
+     * @param p
+     * @param Gx generator 始点 x
+     * @param Gy generator 始点 y
+     * @param order
+     * @param h 
+     */
     Curvep(BigInteger p, BigInteger Gx, BigInteger Gy, BigInteger order, int h) {
         super(p, order, h);
         G = toPoint(Gx, Gy);
@@ -71,19 +82,23 @@ class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
         return (P) new Pointp(x, y);
     }
 
-    protected final BigInteger add(BigInteger a, BigInteger b) {
-        return a.add(b).mod(p);
+    @Override
+    final BigInteger inv(BigInteger a) {
+        return a.modInverse(p);
     }
 
-    /*
-    protected final BigInteger mod(BigInteger a, BigInteger b) {
-    return a.mod(b);
+    protected final BigInteger add(BigInteger a, BigInteger... b) {
+        for (BigInteger i : b) {
+            a = a.add(i);
+        }
+        return a.mod(p);
     }
-     */
+
     protected final BigInteger sub(BigInteger a, BigInteger b) {
         return a.add(p).subtract(b).mod(p);
     }
 
+    @Override
     protected final BigInteger mul(BigInteger a, BigInteger b) {
         return a.multiply(b).mod(p);
     }
@@ -100,14 +115,4 @@ class Curvep<P extends Curvep.Pointp> extends EllipticCurve {
         return a.multiply(b.modInverse(p)).mod(p);
     }
 
-    public boolean equals(Object o) {
-        if (o instanceof Curvep) {
-            Curvep og = (Curvep) o;
-            if (G.getX().equals(og.G.getX()) && G.getY().equals(og.G.getY())) {
-                super.equals(o);
-            }
-        }
-        return false;
-    }
-    
 }

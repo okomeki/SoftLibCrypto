@@ -34,6 +34,12 @@ public class BCrypt implements KDF {
         this.cost = cost;
     }
     
+    /**
+     * 
+     * @param cost
+     * @param salt
+     * @param len 23くらい?
+     */
     public void init(int cost, byte[] salt, int len) {
         this.cost = cost;
         this.salt = salt.clone();
@@ -56,7 +62,7 @@ public class BCrypt implements KDF {
         for (int i = 0; i < 64; i++) {
             itext = fish.encrypt(itext);
         }
-        return Arrays.copyOf(Bin.itob(itext), 23);
+        return Arrays.copyOf(Bin.itob(itext), len);
     }
     
     Blowfish eksBlowfishSetup(int cost, byte[] salt, byte[] password) {

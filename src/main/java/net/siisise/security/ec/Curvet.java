@@ -22,7 +22,7 @@ import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
  * 仮 F2^m
  * @param <P>
  */
-public class Curvet<P extends Curvet.Pointt> extends EllipticCurve {
+public abstract class Curvet<P extends Curvet.Pointt> extends EllipticCurve {
 
     public class Pointt extends Point {
 
@@ -34,9 +34,8 @@ public class Curvet<P extends Curvet.Pointt> extends EllipticCurve {
             super(x, y, z);
         }
 
-        @Override
-        public Pointt x(BigInteger k) {
-            throw new IllegalStateException();
+        boolean yp() {
+            return false;
         }
     }
 

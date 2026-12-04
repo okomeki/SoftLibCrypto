@@ -250,6 +250,11 @@ public class HMAC extends Output.AbstractOutput implements MAC {
         md.update(k_ipad);
         return r;
     }
+    
+    public void reset() {
+        md.reset();
+        md.update(k_ipad);
+    }
 
     /**
      * RFC 8018, 9688 など.

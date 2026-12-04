@@ -16,12 +16,9 @@
 package net.siisise.security.ec;
 
 import java.math.BigInteger;
-import net.siisise.bind.format.TypeFormat;
 import net.siisise.block.ReadableBlock;
 import net.siisise.ietf.pkcs1.PKCS1;
-import net.siisise.io.PacketA;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
-import net.siisise.iso.asn1.tag.SEQUENCEMap;
 
 /**
  * Suite B secp.
@@ -45,7 +42,6 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
             return a;
         }
     };
-    final int plen;
 
     /**
      * secp 系. y^2 = x^3 + ax + b 始点 G
@@ -66,7 +62,6 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         super(oid, p, Gx, Gy, order, h);
         this.a = a;
         this.b = b;
-        plen = (p.bitLength() + 7) / 8;
     }
 
     public ECCurvep(OBJECTIDENTIFIER oid, BigInteger p, long a, BigInteger b, BigInteger Gx, BigInteger Gy, BigInteger n, int h) {
@@ -88,7 +83,6 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         super(p, Gx, Gy, order, h);
         this.a = a;
         this.b = b;
-        plen = (p.bitLength() + 7) / 8;
     }
 
     public ECCurvep(BigInteger p, long a, BigInteger b, BigInteger Gx, BigInteger Gy, BigInteger n, int h) {
@@ -106,80 +100,13 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         }
 
         /**
-         * 仮.
-         *
-         * @param <T> 型
-         * @param format 型
-         * @return xyデータ
+         * yビット判定.
+         * @return yp
          */
-        public <T> T encXY(TypeFormat<T> format) {
-            reset();
-            SEQUENCEMap xy = new SEQUENCEMap();
-            xy.put("x", x);
-            xy.put("y", y);
-            return format.arrayFormat(xy);
+        public boolean yp() {
+            return !y.mod(BigInteger.TWO).equals(BigInteger.ZERO);
         }
 
-        /**
-         * SEC1 2.3.3 非圧縮.
-         * ゼロ 00
-         * 非圧縮 04
-         *
-         * @return
-         */
-        @Override
-        public byte[] encXY() {
-//            reset();
-            if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
-                return new byte[]{0};
-            } else {
-                PacketA d = new PacketA();
-                d.write(4);
-                d.write(encX());
-                d.write(encY());
-                return d.toByteArray();
-            }
-        }
-
-        @Override
-        public byte[] encX() {
-            reset();
-            return PKCS1.I2OSP(x, plen);
-        }
-
-        @Override
-        public byte[] encY() {
-            reset();
-            return PKCS1.I2OSP(y, plen);
-        }
-
-        /**
-         * SEC1 2.3.3 圧縮.
-         * ゼロ 00
-         * 圧縮 02, 03
-         *
-         * @return 圧縮
-         */
-        public byte[] encLXY() {
-            reset();
-            if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
-                return new byte[]{0};
-            } else {
-                int by = y.mod(BigInteger.TWO).intValue() + 2;
-                PacketA d = new PacketA();
-                d.write(by);
-                d.write(PKCS1.I2OSP(x, plen));
-                return d.toByteArray();
-            }
-        }
-
-        /*
-        BigInteger y(boolean yf, BigInteger x) {
-            BigInteger y2 = add(add(x.modPow(BigInteger.valueOf(3), p), mul(a, x)), b);
-            BigInteger y = y2.sqrt();
-            throw new UnsupportedOperationException();
-        }
-         */
         /**
          * 加算.
          *
@@ -225,13 +152,6 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
             return new ECPointp(X3, Y3, Z3);
         }
 
-        protected BigInteger add(BigInteger a, BigInteger... b) {
-            for (BigInteger i : b) {
-                a = a.add(i);
-            }
-            return a.mod(p);
-        }
-
         /**
          * 乗算.
          * nG だったり nEだったり
@@ -263,7 +183,28 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
      */
     @Override
     public P toPoint(BigInteger x, BigInteger y) {
+        if (x.bitLength() > p.bitLength()) {
+            throw new IllegalStateException();
+        }
         return (P) new ECPointp(x, y);
+    }
+
+    /**
+     * y^2 = x^3 + ax + b (mod p)
+     * @param x x座標
+     * @param yf y座標フラグ
+     * @return y座標
+     */
+    public P toPoint(BigInteger x, boolean yf) {
+        if (x.bitLength() > p.bitLength()) {
+            throw new IllegalStateException();
+        }
+        BigInteger y2 = add(pow(x, THREE), mul(a, x), b);
+        BigInteger y = y2.sqrt();
+        if (yf) {
+            y = p.subtract(y);
+        }
+        return toPoint(x, y);
     }
 
     /**
@@ -279,7 +220,7 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         int qlen = (p.bitLength() + 7) / 8;
         byte[] tmp = new byte[qlen];
         switch (type) {
-            case 0:
+            case 0: // ZERO
                 if (csize == 0) {
                     return toPoint(BigInteger.ZERO, BigInteger.ZERO);
                 }
@@ -288,14 +229,14 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
                 if (csize == qlen) {
                     c.read(tmp);
                     BigInteger x = PKCS1.OS2IP(tmp);
-                    throw new UnsupportedOperationException();
+                    return toPoint(x, false);
                 }
                 break;
             case 3:
                 if (csize == qlen) {
                     c.read(tmp);
                     BigInteger x = PKCS1.OS2IP(tmp);
-                    throw new UnsupportedOperationException();
+                    return toPoint(x, true);
                 }
                 break;
             case 4:
@@ -328,5 +269,4 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         }
         return false;
     }
-
 }

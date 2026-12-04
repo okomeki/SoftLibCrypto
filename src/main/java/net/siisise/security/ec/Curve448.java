@@ -42,5 +42,5 @@ public class Curve448 extends Curve {
     protected byte[] clearFlag(byte[] bu) {
         return bu;
     }
-    
+
 }

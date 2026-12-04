@@ -22,6 +22,7 @@ import net.siisise.iso.asn1.tag.BITSTRING;
  * RFC 5480
  */
 public class SubjectPublicKeyInfo {
+
     public AlgorithmIdentifier algorithm;
     public BITSTRING subjectPublicKey;
 }

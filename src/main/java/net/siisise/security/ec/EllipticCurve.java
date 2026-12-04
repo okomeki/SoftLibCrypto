@@ -16,17 +16,20 @@
 package net.siisise.security.ec;
 
 import java.math.BigInteger;
+import net.siisise.bind.format.TypeFormat;
+import net.siisise.ietf.pkcs1.PKCS1;
+import net.siisise.io.PacketA;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
+import net.siisise.iso.asn1.tag.SEQUENCEMap;
 
 /**
  * ECDSA, EdDSA の楕円曲線
  *
- * EC y^2 = add^3 + a * add + b
- * 基準は add
+ * EC y^2 = add^3 + a * add + b 基準は add
  *
  * EdDSA 基準は y
  */
-public class EllipticCurve {
+public abstract class EllipticCurve {
 
     /**
      * Curvep 内に移動するかも
@@ -42,7 +45,7 @@ public class EllipticCurve {
             this.x = x;
             this.y = y;
         }
-        
+
         Point(BigInteger x, BigInteger y, BigInteger z) {
             this.x = x;
             this.y = y;
@@ -59,26 +62,92 @@ public class EllipticCurve {
             return y;
         }
 
+        /**
+         * 仮.
+         *
+         * @param <T> 型
+         * @param format 型
+         * @return xyデータ
+         */
+        public <T> T encXY(TypeFormat<T> format) {
+            reset();
+            SEQUENCEMap xy = new SEQUENCEMap();
+            xy.put("x", x);
+            xy.put("y", y);
+            return format.arrayFormat(xy);
+        }
+
+        /**
+         * SEC1 2.3.3 非圧縮. ゼロ 00 非圧縮 04
+         *
+         * @return 04|x|y
+         */
+        public byte[] encXY() {
+//            reset();
+            if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
+                return new byte[]{0};
+            } else {
+                PacketA d = new PacketA();
+                d.write(4);
+                d.write(encX());
+                d.write(encY());
+                return d.toByteArray();
+            }
+        }
+
+        public byte[] encX() {
+            reset();
+            return PKCS1.I2OSP(x, plen);
+        }
+
+        public byte[] encY() {
+            reset();
+            return PKCS1.I2OSP(y, plen);
+        }
+
+        /**
+         * SEC1 2.3.3 圧縮. ゼロ 00 圧縮 02, 03
+         *
+         * @return 圧縮
+         */
+        public byte[] encLXY() {
+            reset();
+            if (x.equals(BigInteger.ZERO) && y.equals(BigInteger.ZERO)) {
+                return new byte[]{0};
+            } else {
+                int by = y.mod(BigInteger.TWO).intValue() + 2;
+                PacketA d = new PacketA();
+                d.write(by);
+                d.write(encX());
+                return d.toByteArray();
+            }
+        }
+
         void reset() {
             if (!z.equals(BigInteger.ONE)) {
-                BigInteger inv = z.modInverse(p);
-                x = x.multiply(inv).mod(p);
-                y = y.multiply(inv).mod(p);
+                BigInteger inv = inv(z);
+                x = mul(x, inv);
+                y = mul(y, inv);
                 z = BigInteger.ONE;
             }
         }
 
         boolean equals(Point b) {
-            return (x.multiply(b.z).mod(p).equals(x.multiply(z).mod(p))) && (y.multiply(z).mod(p).equals(b.y.multiply(z).mod(p)));
+            return (mul(x, b.z).equals(mul(b.x, z))) && (mul(y, b.z).equals(mul(b.y, z)));
         }
 
         public Point x(BigInteger n) {
             throw new IllegalStateException();
         }
+
+        public boolean yf() {
+            return (y.mod(BigInteger.TWO).intValue() & 1) == 1;
+        }
     }
 
     public final OBJECTIDENTIFIER oid;
     public final BigInteger p;
+    final int plen;
 
     /**
      * order. G から利用可能な範囲. pよりcofactor分小さいことがある powで使えるのかもしれない
@@ -107,6 +176,7 @@ public class EllipticCurve {
     EllipticCurve(OBJECTIDENTIFIER oid, BigInteger p, BigInteger order, int h) {
         this.oid = oid;
         this.p = p;
+        plen = (p.bitLength() + 7) / 8;
         n = order;
         this.h = h;
     }
@@ -120,6 +190,7 @@ public class EllipticCurve {
     EllipticCurve(BigInteger p, BigInteger order, int h) {
         oid = null;
         this.p = p;
+        plen = (p.bitLength() + 7) / 8;
         n = order;
         this.h = h;
     }
@@ -158,18 +229,46 @@ public class EllipticCurve {
 
     public interface ECPoint<P extends ECPoint> {
 
+        /**
+         * SEC 1 2.3.3 00 または 04 ではじまる座標
+         *
+         * @return 04 | x | y
+         */
         byte[] encXY();
+
         byte[] encX();
+
         byte[] encY();
+
         BigInteger getX();
+
         BigInteger getY();
+
+        /**
+         * n倍する.
+         *
+         * @param n 倍数
+         * @return nG など
+         */
         P x(BigInteger n);
+
+        /**
+         * 加算する. R の計算に利用.
+         *
+         * @param a 別Point
+         * @return this + a
+         */
         P add(P a);
+//        P x2();
     }
 
     public ECPoint xG(BigInteger p) {
         throw new IllegalStateException();
     }
+
+    abstract BigInteger inv(BigInteger a);
+
+    abstract BigInteger mul(BigInteger a, BigInteger b);
 
     // EC
     // NIST
@@ -215,41 +314,37 @@ public class EllipticCurve {
     public static final ECCurvet sect571r1;
 
     /**
-     * K-163.
-     * FIPS 186-4.
-     * NIST SP 800-186 3.3.1.1.
+     * K-163. FIPS 186-4. NIST SP 800-186 3.3.1.1.
+     *
      * @deprecated
      */
     @Deprecated
     public static final ECCurvet K163; // sect163k1 廃止
 
     /**
-     * B-163.
-     * FIPS 186-4.
-     * NIST SP 800-186 3.3.2.1.
+     * B-163. FIPS 186-4. NIST SP 800-186 3.3.2.1.
      */
     @Deprecated
     public static final ECCurvet B163; // sect163r2
 
     /**
-     * K-233.
-     * NIST SP 800-186 3.3.1.2.
+     * K-233. NIST SP 800-186 3.3.1.2.
+     *
      * @deprecated
      */
     @Deprecated
     public static final ECCurvet K233; // sect233k1
 
     /**
-     * B-233.
-     * NIST SP 800-186 3.3.2.2.
+     * B-233. NIST SP 800-186 3.3.2.2.
+     *
      * @deprecated
      */
     @Deprecated
     public static final ECCurvet B233; // sect233r1
 
     /**
-     * K-283.
-     * NIST SP 800-186 3.3.1.3.
+     * K-283. NIST SP 800-186 3.3.1.3.
      */
     @Deprecated
     public static final ECCurvet K283; // sect283k1
@@ -263,7 +358,7 @@ public class EllipticCurve {
     public static final ECCurvet K571; // sect571k1
     @Deprecated
     public static final ECCurvet B571; // sect571r1
-    
+
     // EdDSA / ECDH
 //    public static Curve X25519;
 //    public static Curve X448;
@@ -296,12 +391,12 @@ public class EllipticCurve {
                 new BigInteger("04000000000000000000020108a2e0cc0d99f8a5ef", 16), // n
                 2); // h
         sect163r1 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.2"),
-                new BigInteger("0800000000000000000000000000000000000000c9",16), // p
-                new BigInteger("07B6882CAAEFA84F9554FF8428BD88E246D2782AE2",16), // a
-                new BigInteger("0713612DCDDCB40AAB946BDA29CA91F73AF958AFD9",16), // b
-                new BigInteger("0369979697AB43897789566789567F787A7876A654",16),
-                new BigInteger("00435EDB42EFAFB2989D51FEFCE3C80988F41FF883",16),
-                new BigInteger("03FFFFFFFFFFFFFFFFFFFF48AAB689C29CA710279B",16),
+                new BigInteger("0800000000000000000000000000000000000000c9", 16), // p
+                new BigInteger("07B6882CAAEFA84F9554FF8428BD88E246D2782AE2", 16), // a
+                new BigInteger("0713612DCDDCB40AAB946BDA29CA91F73AF958AFD9", 16), // b
+                new BigInteger("0369979697AB43897789566789567F787A7876A654", 16),
+                new BigInteger("00435EDB42EFAFB2989D51FEFCE3C80988F41FF883", 16),
+                new BigInteger("03FFFFFFFFFFFFFFFFFFFF48AAB689C29CA710279B", 16),
                 2);
         sect239k1 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.3"),
                 new BigInteger("4000000000000000000040000000000000000000000000000000000000001", 16),
@@ -344,12 +439,12 @@ public class EllipticCurve {
                 new BigInteger("fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141", 16),
                 1);
         sect163r2 = B163 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.15"),
-                new BigInteger("0800000000000000000000000000000000000000c9",16), // p
+                new BigInteger("0800000000000000000000000000000000000000c9", 16), // p
                 1, // a
-                new BigInteger("020A601907B8C953CA1481EB10512F78744A3205FD",16), // b
-                new BigInteger("03F0EBA16286A2D57EA0991168D4994637E8343E36",16), // Gx
-                new BigInteger("00D51FBC6C71A0094FA2CDD545B11C5C0C797324F1",16), // Gy
-                new BigInteger("040000000000000000000292FE77E70C12A4234C33",16), // n
+                new BigInteger("020A601907B8C953CA1481EB10512F78744A3205FD", 16), // b
+                new BigInteger("03F0EBA16286A2D57EA0991168D4994637E8343E36", 16), // Gx
+                new BigInteger("00D51FBC6C71A0094FA2CDD545B11C5C0C797324F1", 16), // Gy
+                new BigInteger("040000000000000000000292FE77E70C12A4234C33", 16), // n
                 2);
         // どちらか正解?
 /*
@@ -361,7 +456,7 @@ public class EllipticCurve {
                 new BigInteger("00d51fbc6c71a0094fa2cdd545b11c5c0c797324f1", 16),
                 new BigInteger("5846006549323611672814742442876390689256843201587", 16), // order
                 4);
-*/
+         */
         sect283k1 = K283 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.16"),
                 BigInteger.ONE.shiftLeft(283).add(BigInteger.valueOf(4096 + 128 + 32 + 1)),
                 0,
@@ -389,7 +484,7 @@ public class EllipticCurve {
         sect233r1 = B233 = new ECCurvet(new OBJECTIDENTIFIER("1.3.132.0.27"),
                 new BigInteger("020000000000000000000000000000000000000004000000000000000001", 16),
                 1,
-                new BigInteger("0066647EDE6C332C7F8C0923BB58213B333B20E9CE4281FE115F7D8F90AD",16),
+                new BigInteger("0066647EDE6C332C7F8C0923BB58213B333B20E9CE4281FE115F7D8F90AD", 16),
                 new BigInteger("00FAC9DFCBAC8313BB2139F1BB755FEF65BC391F8B36F8F8EB7371FD558B", 16),
                 new BigInteger("01006A08A41903350678E58528BEBF8A0BEFF867A7CA36716F7E01F81052", 16),
                 new BigInteger("01000000000000000000000000000013E974E72F8A6922031D2603CFE0D7", 16),

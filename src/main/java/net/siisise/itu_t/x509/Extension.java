@@ -25,17 +25,21 @@ import net.siisise.iso.asn1.tag.SEQUENCEMap;
  * RFC 5280 4.1. Extension
  * 4.1.2.9. Extensions
  * 4.2. Certificate Extensions
- * 
+ *
  */
 public class Extension {
+
     public OBJECTIDENTIFIER extnID;
     /**
      * critical BOOLEAN DEFAULT FALSE.
      * false　のときは省略かも
      */
     public boolean critical = false;
+    /**
+     * extbUD で識別される拡張タイプに対応するASN.1値の DER エンコーディング.
+     */
     public byte[] extnValue;
-    
+
     public <T> T rebind(TypeFormat<T> format) {
         SEQUENCEMap ex = new SEQUENCEMap<>();
         ex.put("extnID", extnID);
@@ -43,6 +47,6 @@ public class Extension {
             ex.put("critical", new BOOLEAN(critical));
         }
         ex.put("extnValue", new OCTETSTRING(extnValue));
-        return (T)ex.rebind(format);
+        return (T) ex.rebind(format);
     }
 }

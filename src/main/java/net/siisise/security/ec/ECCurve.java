@@ -32,13 +32,26 @@ public interface ECCurve {
     BigInteger getN();
 
     /**
-     * 
-     * @return G
+     * 生成元.
+     * @return G 生成元
      */
     EllipticCurve.ECPoint getG();
 
     EllipticCurve.ECPoint toPoint(BigInteger x, BigInteger y);
+    /**
+     * 省略形式から座標を復元.
+     * @param x x座標
+     * @param yf yフラグ
+     * @return 
+     */
+    EllipticCurve.ECPoint toPoint(BigInteger x, boolean yf);
 
+    /**
+     * 初期座標のn倍.
+     * 公開鍵座標の計算に使用したり
+     * @param n 倍数
+     * @return 初期座標Gのn倍
+     */
     EllipticCurve.ECPoint xG(BigInteger n);
 
     public OBJECTIDENTIFIER getOID();
