@@ -17,6 +17,7 @@ package net.siisise.ietf.pkcs5;
 
 import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.iso.asn1.ASN1Util;
+import net.siisise.iso.asn1.tag.ASN1DERFormat;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
 import net.siisise.iso.asn1.tag.SEQUENCE;
@@ -250,9 +251,10 @@ public class PBES2 implements PBES {
         byte[] c = es.encrypt(message);
         // ASN.1化 ToDo:名前
         SEQUENCEMap map = new SEQUENCEMap();
-        map.put("a", new AlgorithmIdentifier(PBES2.id_PBES2, pa.encode()));
-        map.put("v", new OCTETSTRING(c));
-        return map.encodeAll();
+        map.put("keyDerivationFunc", new AlgorithmIdentifier(PBES2.id_PBES2, pa.encode()));
+        map.put("encryptionScheme", new OCTETSTRING(c));
+        
+        return (byte[]) map.rebind(new ASN1DERFormat());
     }
     
     public static byte[] decryptAll(byte[] compress, byte[] password) {
@@ -266,6 +268,7 @@ public class PBES2 implements PBES {
             throw new java.lang.UnsupportedOperationException();
         }
         PBES2 es = PBES2params.decode((SEQUENCE) ai.parameters).decode();
+        es.init(pass);
         OCTETSTRING body = (OCTETSTRING) p8c.get(1);
         return es.decrypt(body.getValue());
     }

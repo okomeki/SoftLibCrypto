@@ -36,36 +36,58 @@ public class RSASP1 extends Output.AbstractOutput implements SignVerify {
     private Packet d;
 
     /**
+     * 事前ハッシュをしない場合.
+     * 入力が署名サイズを超えないこと
+     */
+    public RSASP1() {
+        md = null;
+        d = new PacketA();
+    }
+
+    /**
+     * 事前ハッシュを追加する場合(仮).
+     * @param md ハッシュ関数
+     */
+    public RSASP1(MessageDigest md) {
+        this.md = md;
+        d = new PacketA();
+    }
+
+    /**
      * ハッシュなし
      * @param prv 鍵
      */
     public RSASP1(RSAPrivateKey prv) {
+        this();
         this.prv = PKCS1.toKey(prv);
-        md = null;
-        d = new PacketA();
     }
 
     public RSASP1(java.security.interfaces.RSAPublicKey pub) {
+        this();
         this.pub = PKCS1.toPub(pub);
-        md = null;
-        d = new PacketA();
     }
-
+    
     /**
      * 
      * @param prv RSA私有鍵
      * @param h 事前ハッシュを実施する場合
      */
     public RSASP1(RSAPrivateKey prv, MessageDigest h) {
+        this(h);
         this.prv = PKCS1.toKey(prv);
-        md = h;
-        d = new PacketA();
     }
 
     public RSASP1(RSAPublicKey pub, MessageDigest h) {
+        this(h);
         this.pub = pub;
-        md = h;
-        d = new PacketA();
+    }
+    
+    public void init(RSAMiniPrivateKey prv) {
+        this.prv = prv;
+    }
+
+    public void init(RSAPublicKey pub) {
+        this.pub = pub;
     }
 
     @Override
@@ -97,7 +119,6 @@ public class RSASP1 extends Output.AbstractOutput implements SignVerify {
         byte[] m = d.toByteArray();
         BigInteger M = PKCS1.OS2IP(m);
         BigInteger s = PKCS1.OS2IP(sign);
-        int nlen = (pub.getModulus().bitLength() + 7) / 8;
         return pub.rsavp1(s).equals(M);
     }
 

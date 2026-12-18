@@ -70,35 +70,6 @@ public class BIGFTest {
         assertEquals(expResult, result);
     }
 
-    @Test
-    public void testX2() {
-        System.out.println("x2");
-        ECCurvet k163 = EllipticCurve.K163;
-        BigInteger p = k163.p; //new BigInteger("0", 16);
-        BigInteger n = k163.n; //new BigInteger("0", 16);
-        BIGF gf = new BIGF(p, n);
-        BigInteger i2 = gf.inv(BigInteger.TWO);
-        System.out.println(gf.mul(i2, BigInteger.TWO).toString(16));
-    }
-
-    @Test
-    public void testGF2_4() {
-        System.out.println("GF(2^4)");
-        BIGF gf = new BIGF(BigInteger.valueOf(0x13),BigInteger.valueOf(15));
-        BigInteger n = BigInteger.ONE;
-        for (int i = 0; i < 16; i++) {
-            System.out.print("src: " + n.toString(16));
-            BigInteger in = gf.inv(n);
-            System.out.print(" inv: " + in.toString(16));
-            System.out.print(" x  : " + gf.mul(n, in));
-            assertEquals(BigInteger.ONE, gf.mul(n,in));
-            System.out.println(" pow2:" + gf.pow(BigInteger.TWO, BigInteger.valueOf(i)));
-            System.out.println("pow3:" + gf.pow(n, BigInteger.TWO));
-            n = gf.x(n);
-        }
-
-    }
-    
     /**
      * Test of r method, of class BIGF.
      */

@@ -19,6 +19,7 @@ import net.siisise.bind.Rebind;
 import net.siisise.bind.format.TypeFormat;
 import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.iso.asn1.ASN1;
+import net.siisise.iso.asn1.annotation.Implicit;
 import net.siisise.iso.asn1.tag.ASN1Convert;
 import net.siisise.iso.asn1.tag.BITSTRING;
 import net.siisise.iso.asn1.tag.INTEGER;
@@ -87,6 +88,7 @@ public class OneAsymmetricKey extends PrivateKeyInfo {
      * 公開鍵.
      *
      */
+    @Implicit(1)
     public byte[] publicKey; // [1] PublicKey OPTIONAL
 
     /**

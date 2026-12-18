@@ -25,6 +25,7 @@ import net.siisise.iso.asn1.tag.ASN1DERFormat;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
 import net.siisise.security.ec.EdWards;
 import net.siisise.security.ec.EdWards25519;
+import net.siisise.security.ec.EdWards448;
 
 /**
  * EdDSA 秘密鍵.
@@ -33,21 +34,23 @@ import net.siisise.security.ec.EdWards25519;
  * Ed25519ph
  * Ed448ph
  * X25519, X448 は別
+ * 
+ * JDK は 15以降でサポートされる
  */
 public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
 
     final EdWards curve;
-    byte[] key;
-    BigInteger s;
-    byte[] prefix;
-    byte[] A;
+    final byte[] key;
+    final BigInteger s;
+    private final byte[] prefix;
+    private byte[] A;
 
     /**
      * Ed25519の曲線で初期化.
-     * @param k 秘密鍵
+     * @param k 秘密鍵 OCTETSTRING の中
      */
     public EdDSAPrivateKey(byte[] k) {
-        this(new EdWards25519(), k);
+        this(k.length > 32 ? new EdWards448() : new EdWards25519(), k);
     }
 
     /**
@@ -62,7 +65,7 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
         int hlen = curve.b / 8;
         byte[] hc = Arrays.copyOfRange(h, 0, hlen);
         s = curve.cuts(hc).mod(curve.L);
-        A = curve.nE(s);
+//        A = curve.nE(s).encXY();
         prefix = Arrays.copyOfRange(h, hlen, hlen*2);
     }
 
@@ -73,6 +76,13 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
      * @return ハッシュ化された秘密鍵
      */
     public byte[] getPrefix() {
+/*
+        if (prefix == null) {
+            byte[] h = curve.H().digest(key);
+            int hlen = curve.b / 8;
+            prefix = Arrays.copyOfRange(h, hlen, hlen*2);
+        }
+*/
         return prefix;
     }
 
@@ -81,6 +91,9 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
     }
 
     public byte[] getA() {
+        if (A == null) {
+            A = curve.nE(s).encXY();
+        }
         return A;
     }
 
@@ -105,7 +118,7 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
 
     /**
      * 
-     * @return 
+     * @return OCTETSTRING
      */
     @Override
     public OCTETSTRING getPrivateKeyASN1() {
@@ -155,7 +168,7 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
     }
 
     public EdDSAPublicKey getPublicKey() {
-        return new EdDSAPublicKey(curve, A);
+        return new EdDSAPublicKey(curve, getA());
     }
 
     public EdWards getCurve() {

@@ -147,6 +147,7 @@ public abstract class EllipticCurve {
 
     public final OBJECTIDENTIFIER oid;
     public final BigInteger p;
+    public final int pblen;
     final int plen;
 
     /**
@@ -176,7 +177,8 @@ public abstract class EllipticCurve {
     EllipticCurve(OBJECTIDENTIFIER oid, BigInteger p, BigInteger order, int h) {
         this.oid = oid;
         this.p = p;
-        plen = (p.bitLength() + 7) / 8;
+        pblen = p.bitLength();
+        plen = (pblen + 7) / 8;
         n = order;
         this.h = h;
     }
@@ -190,7 +192,8 @@ public abstract class EllipticCurve {
     EllipticCurve(BigInteger p, BigInteger order, int h) {
         oid = null;
         this.p = p;
-        plen = (p.bitLength() + 7) / 8;
+        pblen = p.bitLength();
+        plen = (pblen + 7) / 8;
         n = order;
         this.h = h;
     }
@@ -201,6 +204,22 @@ public abstract class EllipticCurve {
 
     public BigInteger getP() {
         return p;
+    }
+
+    /**
+     * p ビット長.
+     * @return 
+     */
+    public int getPlen() {
+        return pblen;
+    }
+
+    /**
+     * p バイト長.
+     * @return 
+     */
+    public int getPBlen() {
+        return plen;
     }
 
     /**

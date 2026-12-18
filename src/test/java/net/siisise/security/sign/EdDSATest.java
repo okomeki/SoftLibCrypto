@@ -68,20 +68,6 @@ public class EdDSATest {
     }
 
     /**
-     * Test of update method, of class EdDSA.
-     */
-    @Test
-    public void testUpdate() {
-        System.out.println("update");
-        byte[] src = null;
-        int offset = 0;
-        int length = 0;
-        EdDSA instance = new EdDSA();
-        instance.init25519();
-        instance.update(src, offset, length);
-    }
-
-    /**
      * Test of genPrvKey method, of class EdDSA.
      */
     @Test

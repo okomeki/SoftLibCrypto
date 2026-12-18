@@ -36,7 +36,7 @@ public class EdWards25519 extends EdWards {
     static final byte[] SIG25519 = "SigEd25519 no Ed25519 collisions".getBytes(StandardCharsets.ISO_8859_1);
 
     public EdWards25519() {
-        super(NAME, EdDSA.Ed25519, P25519, 256, 3, 254, -1, D25519, B25519X, B25519Y, L25519, SIG25519, null);
+        super(NAME, EdDSA.Ed25519, P25519, 256, 3, 254, -1, D25519, B25519X, B25519Y, L25519, SIG25519);
     }
 
     @Override

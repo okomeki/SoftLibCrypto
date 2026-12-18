@@ -43,7 +43,7 @@ public class EdWards448 extends EdWards {
     static final byte[] SIG448 = "SigEd448".getBytes(StandardCharsets.ISO_8859_1);
 
     public EdWards448() {
-        super("Ed448", EdDSA.Ed448, P448, 456, 2, 447, 1, D448G, B448GX, B448GY, L448, SIG448, new byte[0]); // 448 + 8
+        super("Ed448", EdDSA.Ed448, P448, 456, 2, 447, 1, D448G, B448GX, B448GY, L448, SIG448); // 448 + 8
     } // 448 + 8
 
     /**

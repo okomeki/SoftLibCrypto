@@ -46,6 +46,16 @@ import net.siisise.security.key.ECDSAPublicKey;
  */
 public class ECDSA extends Output.AbstractOutput implements SignVerify {
 
+    static final OBJECTIDENTIFIER ANSI_X9_62 = new OBJECTIDENTIFIER("1.2.840.10045");
+    static final OBJECTIDENTIFIER ecSigType = ANSI_X9_62.sub(4);
+    public static final OBJECTIDENTIFIER ecdsa_with_SHA1 = ecSigType.sub(1);
+    
+    static final OBJECTIDENTIFIER ecdsa_with_SHA2 = ecSigType.sub(3); // RF 5758
+    public static final OBJECTIDENTIFIER ecdsa_with_SHA224 = ecdsa_with_SHA2.sub(1);
+    public static final OBJECTIDENTIFIER ecdsa_with_SHA256 = ecdsa_with_SHA2.sub(2);
+    public static final OBJECTIDENTIFIER ecdsa_with_SHA384 = ecdsa_with_SHA2.sub(3);
+    public static final OBJECTIDENTIFIER ecdsa_with_SHA512 = ecdsa_with_SHA2.sub(4);
+
     // RFC 8692 with SHA3
     static final OBJECTIDENTIFIER PKIX_ALGORITHMS = new OBJECTIDENTIFIER("1.3.6.1.5.5.7.6");
     public static final OBJECTIDENTIFIER ECDSA_SHAKE128 = PKIX_ALGORITHMS.sub(32);
@@ -92,11 +102,10 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
     }
 
     /**
-     * Java Spec への変換.
-     * pとtあとでまとめる?
+     * Prime Curve Java Spec への変換.
      *
-     * @param curve
-     * @return
+     * @param curve Prime Curve
+     * @return Spec
      */
     public static ECParameterSpec toSpec(ECCurvep curve) {
         ECFieldFp Fp = new ECFieldFp(curve.p);
@@ -105,6 +114,11 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
         return new ECParameterSpec(c, g, curve.n, curve.h);
     }
 
+    /**
+     * Binary曲線 Java Spec への変換.
+     * @param curve ECDSA Binary Curve
+     * @return Spec
+     */
     public static ECParameterSpec toSpec(ECCurvet curve) {
         ECFieldF2m F2m = new ECFieldF2m(curve.p.bitLength(), curve.p);
         java.security.spec.EllipticCurve c = new java.security.spec.EllipticCurve(F2m, curve.a, curve.b);
@@ -112,6 +126,11 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
         return new ECParameterSpec(c, g, curve.n, curve.h);
     }
 
+    /**
+     * Java Spec への変換.
+     * @param curve Prime Curve, Binary Curve
+     * @return Spec
+     */
     public static ECParameterSpec toSpec(ECCurve curve) {
         if (curve instanceof ECCurvep) {
             return toSpec((ECCurvep) curve);
@@ -185,7 +204,7 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
 
     @Override
     public int getKeyLength() {
-        return (E.getP().bitLength() + 7) / 8;
+        return E.getPBlen();
     }
 
     @Override
@@ -201,7 +220,7 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
      */
     @Override
     public byte[] sign() {
-        return sign(new P1363Format(E.getP().bitLength()));
+        return sign(new P1363Format(E.getPlen()));
     }
     
     public <T> T sign(TypeFormat<T> format) {
@@ -250,7 +269,7 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
     }
 
     public byte[] sign(byte[] h, BigInteger k) {
-        return sign(h, k, new P1363Format(E.getP().bitLength()));
+        return sign(h, k, new P1363Format(E.getPlen()));
     }
 
     /**

@@ -17,6 +17,7 @@ package net.siisise.security.sign;
 
 import java.security.MessageDigest;
 import java.util.Arrays;
+import net.siisise.ietf.pkcs1.PKCS1;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.security.digest.SHA1;
 import net.siisise.security.digest.SHA256;
@@ -30,10 +31,20 @@ import net.siisise.security.key.RSAPublicKey;
  */
 public class RSASSA_PKCS1_v1_5 extends RSASSA {
     
-    static final OBJECTIDENTIFIER pkcs1 = new OBJECTIDENTIFIER("1.2.840.113549.1.1");
+//    static final OBJECTIDENTIFIER PKCS1 = new OBJECTIDENTIFIER("1.2.840.113549.1.1");
 //    static final OBJECTIDENTIFIER sha224WithRSAEncryption = pkcs1.sub(14);
     static final OBJECTIDENTIFIER nistAlgorithm = SHA256.nistAlgorithm;
     static final OBJECTIDENTIFIER sigAlgs = nistAlgorithm.sub(3);
+    static final OBJECTIDENTIFIER md2WithRSAEncryption = PKCS1.md2WithRSAEncryption; // RFC 3213
+    static final OBJECTIDENTIFIER md4WithRSAEncryption = PKCS1.md4WithRSAEncryption; // RFC 3213
+    static final OBJECTIDENTIFIER md5WithRSAEncryption = PKCS1.md5WithRSAEncryption; // RFC 3213 3279
+    static final OBJECTIDENTIFIER sha1WithRSAEncryption = PKCS1.sha1WithRSAEncryption; // RFC 3279,8017
+    static final OBJECTIDENTIFIER sha224WithRSAEncryption = PKCS1.sha224WithRSAEncryption; // RFC 4055,8017
+    static final OBJECTIDENTIFIER sha256WithRSAEncryption = PKCS1.sha256WithRSAEncryption;
+    static final OBJECTIDENTIFIER sha384WithRSAEncryption = PKCS1.sha384WithRSAEncryption;
+    static final OBJECTIDENTIFIER sha512WithRSAEncryption = PKCS1.sha512WithRSAEncryption;
+    static final OBJECTIDENTIFIER sha512_224WithRSAEncryption = PKCS1.sha512_224WithRSAEncryption; // RFC 8017
+    static final OBJECTIDENTIFIER sha512_256WithRSAEncryption = PKCS1.sha512_256WithRSAEncryption;
     static final OBJECTIDENTIFIER idRsassaPkcs1v1_5WithSha3_224 = sigAlgs.sub(13); // RFC 9688 3.1.
     static final OBJECTIDENTIFIER idRsassaPkcs1v1_5WithSha3_256 = sigAlgs.sub(14);
     static final OBJECTIDENTIFIER idRsassaPkcs1v1_5WithSha3_384 = sigAlgs.sub(15);

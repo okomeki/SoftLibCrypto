@@ -64,6 +64,21 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
         this.b = b;
     }
 
+    /**
+     * secp 系. y^2 = x^3 + ax + b 始点 G
+     * 曲線の要素 p, a, b
+     * generator Gx, Gy
+     * 他 order, h
+     * 
+     * @param oid OBJECT IDENTIFIER
+     * @param p fieldID.parameters(prime-p) Fp prime p
+     * @param a curve.a +axのa
+     * @param b curve.b +bのb
+     * @param Gx 始点 base.add
+     * @param Gy 始点 base.y
+     * @param n order Gから利用可能な点の数
+     * @param h cofactor #E(Fp)/n
+     */
     public ECCurvep(OBJECTIDENTIFIER oid, BigInteger p, long a, BigInteger b, BigInteger Gx, BigInteger Gy, BigInteger n, int h) {
         this(oid, p, p.add(BigInteger.valueOf(a)), b, Gx, Gy, n, h);
     }

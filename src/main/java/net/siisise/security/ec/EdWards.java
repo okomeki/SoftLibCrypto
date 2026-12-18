@@ -35,33 +35,28 @@ public abstract class EdWards {
     public final int b;
     // 5. 対数 c 2または3
     // c <= n < b 上位ビットから有効なビット数
-    public final int c;
+    private final int c;
     // 6. c <= n < b
-    public final int n;
+    final int n;
     // 7. GF(p)の非正方形要素
     final BigInteger d;
     // 8. GF(p)の非ゼロの正方形要素
     private final BigInteger a;
     // 9. E を ECDSAと同じGにする
-    public final Point G;
+    private final Point G;
     final Point ZP;
     // 10. 素数
     public final BigInteger L;
     // 11. prehash
-    //        MessageDigest PH;
     private final byte[] SIG;
-    /**
-     * 空dom
-     */
-    final byte[] ID;
 
     /**
      * 
      * Ed25519ph, Ed448ph のOIDはRFC 8410のdraftで削除
      * @param oid PureEdDSA OID
      * @param p p
-     * @param b
-     * @param c
+     * @param b 格納できる容器のbit長(8の倍数 /8でoctet単位)
+     * @param c cofactor = 2^c
      * @param n n?
      * @param a
      * @param d
@@ -69,9 +64,8 @@ public abstract class EdWards {
      * @param By Gy
      * @param L n
      * @param SIG
-     * @param IC 
      */
-    EdWards(String name, OBJECTIDENTIFIER oid, BigInteger p, int b, int c, int n, int a, BigInteger d, BigInteger Bx, BigInteger By, BigInteger L, byte[] SIG, byte[] IC) {
+    EdWards(String name, OBJECTIDENTIFIER oid, BigInteger p, int b, int c, int n, int a, BigInteger d, BigInteger Bx, BigInteger By, BigInteger L, byte[] SIG) {
         this.name = name;
         this.oid = oid;
         this.p = p;
@@ -84,47 +78,39 @@ public abstract class EdWards {
         this.ZP = toPoint(BigInteger.ZERO, BigInteger.ONE);
         this.L = L;
         this.SIG = SIG;
-        this.ID = dom(0, IC);
     } //            this.G = decXY(itob(By,b));
 
     /**
      * ハッシュの頭.
+     * dom2 または dom4
      *
-     * @param x
-     * @param y dom
-     * @return
+     * @param x phflag
+     * @param y dom Ed25519 以外
+     * @return dom2 または dom4
      */
-    public final byte[] dom(int x, byte[] y) {
+    public final byte[] dom(boolean x, byte[] y) {
         PacketA dom = new PacketA();
-        if (y != null) {
+        if ((b != 256) || x || (y != null && y.length > 0)) {
             dom.write(SIG);
-            dom.write((byte) x);
+            dom.write((byte) (x ? 1 : 0));
+            if (y == null) {
+                y = new byte[0];
+            } else if (y.length > 255) {
+                throw new SecurityException();
+            }
             dom.write((byte) y.length); // 32bit int
             dom.write(y);
         }
         return dom.toByteArray();
     }
 
-    /**
-     * 空dom
-     * @return 空dom
-     */
-    public byte[] id() {
-        return ID;
-    }
-
     public abstract BlockMessageDigest H();
 
-    /*
-     * PH ぷりハッシュ計算.
-     *
-     * @param x message
-     * @return hash
+    /**
+     * 
+     * @param s little endian
+     * @return 
      */
-    public byte[] PH(byte[] x) {
-        return x;
-    }
-
     public BigInteger cuts(byte[] s) {
         s[0] &= 0xff << c;
         s = Bin.rev(s);
@@ -182,8 +168,6 @@ public abstract class EdWards {
         }
 
         public boolean equals(Point p) {
-            //                reset();
-            //                p.reset();
             return sub(mul(X, p.Z), mul(p.X, Z)).equals(BigInteger.ZERO) && sub(mul(Y,p.Z), mul(p.Y,Z)).equals(BigInteger.ZERO);
         }
 
@@ -268,8 +252,8 @@ public abstract class EdWards {
 
     abstract Point toPoint(BigInteger x, BigInteger y);
 
-    public byte[] nE(BigInteger x) {
-        return G.nE(x).encXY();
+    public Point nE(BigInteger x) {
+        return G.nE(x);
     }
     
 }

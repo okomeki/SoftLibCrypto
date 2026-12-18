@@ -20,7 +20,7 @@ import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.ietf.pkcs8.OneAsymmetricKey;
 import net.siisise.ietf.pkcs8.PrivateKeyInfo;
 import net.siisise.iso.asn1.ASN1Tag;
-import net.siisise.iso.asn1.tag.ASN1DERFormat;
+import net.siisise.iso.asn1.ASN1X690;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
 
 /**
@@ -63,7 +63,7 @@ public interface ASN1PrivateKey {
     OCTETSTRING getPrivateKey();
 
     /**
-     * PrivateKey 符号化前.
+     * PrivateKey 符号化前 Key.
      * SEQUENCE など原型
      * rebind と同じ
      * 
@@ -77,13 +77,17 @@ public interface ASN1PrivateKey {
 
     default PrivateKeyInfo getPrivateKeyInfo() {
         AlgorithmIdentifier ai = getAlgorithmIdentifier();
-        byte[] body = (byte[]) getPrivateKey().rebind(new ASN1DERFormat()); // privateKey PrivateKey (BER / RFC 5208)
+        byte[] body = (byte[]) getPrivateKey().rebind(ASN1X690.DER); // privateKey PrivateKey (BER / RFC 5208)
         return new PrivateKeyInfo(ai, body);
     }
-    
+
+    /**
+     * 仮?
+     * @return OneAsymmetricKey
+     */
     default OneAsymmetricKey getOneAsymmetricKey() {
         AlgorithmIdentifier ai = getAlgorithmIdentifier();
-        byte[] body = (byte[]) getPrivateKey().rebind(new ASN1DERFormat()); // privateKey PrivateKey (BER / RFC 5208)
+        byte[] body = (byte[]) getPrivateKey().rebind(ASN1X690.DER); // privateKey PrivateKey (BER / RFC 5208)
         return new OneAsymmetricKey(ai, body);
     }
 

@@ -24,6 +24,8 @@ import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 public interface ECCurve {
 
     BigInteger getP();
+    int getPlen();
+    int getPBlen();
 
     /**
      * order相当.

@@ -15,12 +15,12 @@
  */
 package net.siisise.security.sign;
 
-import net.siisise.security.digest.DigestInfo;
 import java.nio.ByteBuffer;
-import net.siisise.security.digest.DigestAlgorithm;
 import java.security.MessageDigest;
 import java.util.Arrays;
-import net.siisise.iso.asn1.tag.ASN1DERFormat;
+import net.siisise.iso.asn1.ASN1X690;
+import net.siisise.security.digest.DigestAlgorithm;
+import net.siisise.security.digest.DigestInfo;
 
 /**
  * RFC 8017 PKCS #1
@@ -72,7 +72,7 @@ public class EMSA_PKCS1_v1_5 implements EMSA {
         // DigestInfo
         DigestAlgorithm alg = DigestAlgorithm.toAlgorithm(md);
         DigestInfo info = new DigestInfo(alg, H);
-        byte[] T = info.rebind(new ASN1DERFormat());
+        byte[] T = info.rebind(ASN1X690.DER);
         if ( emLen < T.length + 11 ) {
             throw new SecurityException("intended encoded message length too short");
         }

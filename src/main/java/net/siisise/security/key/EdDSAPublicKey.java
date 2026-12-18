@@ -17,42 +17,55 @@ package net.siisise.security.key;
 
 import java.security.PublicKey;
 import net.siisise.security.ec.EdWards;
-import net.siisise.security.ec.EdWards25519;
-import net.siisise.security.ec.EdWards448;
 
 /**
  * EdDSAの公開鍵.
  * JDKの対応は15以降ぐらい
  */
 public class EdDSAPublicKey implements PublicKey {
+
     EdWards curve;
+    // XY 座標
     byte[] A;
 
     public EdDSAPublicKey(EdWards curve, byte[] A) {
         this.curve = curve;
-        this.A = A;
+        if (curve.b / 8 != A.length) {
+            throw new IllegalStateException();
+        }
+        this.A = A.clone();
     }
-    
+
+    /**
+     * 公開鍵.
+     * @param curve EdWards 楕円曲線
+     * @param A 秘密鍵座標
+     */
+    public EdDSAPublicKey(EdWards curve, EdWards.Point A) {
+        this(curve, A.encXY());
+    }
+
     public EdWards getCurve() {
         return curve;
     }
 
     /**
      * 公開鍵.
-     * @return 公開鍵 
+     *
+     * @return 公開鍵
      */
     public byte[] getA() {
         return A.clone();
     }
 
+    /**
+     * Algorithm Name.
+     * Ed25519 / Ed448
+     * @return Ed25519 | Ed448
+     */
     @Override
     public String getAlgorithm() {
-        if ( curve instanceof EdWards25519) {
-            return "Ed25519";
-        } else if (curve instanceof EdWards448) {
-            return "Ed448";
-        }
-        throw new UnsupportedOperationException("Not supported yet.");
+        return curve.name;
     }
 
     @Override

@@ -33,7 +33,7 @@ import net.siisise.itu_t.x501.Name;
  */
 public class TBSCertificate {
 
-    @Explicit(tag = 0)
+    @Explicit(0)
     public int version;
     public BigInteger serialNumber;
     public AlgorithmIdentifier signature;
@@ -41,11 +41,11 @@ public class TBSCertificate {
     public Validity validity;
     public Name subject;
     public SubjectPublicKeyInfo subjectPublicKeyInfo;
-    @Implicit(tag = 1)
+    @Implicit(1)
     public BITSTRING issuerUniqueID;
-    @Implicit(tag = 2)
+    @Implicit(2)
     public BITSTRING subjectUniqueID;
-    @Explicit(tag = 3)
+    @Explicit(3)
     public List<Extension> extensions;
 
     public <T> T rebind(TypeFormat<T> format) {

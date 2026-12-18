@@ -48,6 +48,9 @@ public class ECDSAPrivateKey implements ECPrivateKey, ASN1PrivateKey {
      */
     public ECDSAPrivateKey(ECCurve c, BigInteger d) {
         curve = c;
+        if (d.bitLength() > c.getN().bitLength()) {
+            throw new IllegalStateException();
+        }
         this.d = d;//.mod(c.n);
     }
 
@@ -57,28 +60,27 @@ public class ECDSAPrivateKey implements ECPrivateKey, ASN1PrivateKey {
      * @param d 秘密鍵 点Gのもと
      */
     public ECDSAPrivateKey(ECCurve c, byte[] d) {
-        curve = c;
-        this.d = PKCS1.OS2IP(d); //.mod(c.getN());
+        this(c, PKCS1.OS2IP(d));
     }
 
     /**
+     * 曲線と秘密鍵.
      * 
      * @param spec 楕円曲線Fp
      * @param d 秘密鍵
      */
     public ECDSAPrivateKey(ECParameterSpec spec, BigInteger d) {
-        curve = ECDSA.toCurve(spec);
-        this.d = d;
+        this(ECDSA.toCurve(spec), d);
     }
 
     /**
+     * 曲線と秘密鍵.
      * 
      * @param spec 楕円曲線Fp
      * @param d 秘密鍵
      */
     public ECDSAPrivateKey(ECParameterSpec spec, byte[] d) {
-        curve = ECDSA.toCurve(spec);
-        this.d = PKCS1.OS2IP(d);
+        this(spec, PKCS1.OS2IP(d));
     }
 
     @Override
@@ -128,11 +130,11 @@ public class ECDSAPrivateKey implements ECPrivateKey, ASN1PrivateKey {
 
     /**
      * 秘密鍵.
-     * @return 
+     * @return OCTETSTRING
      */
     @Override
     public OCTETSTRING getPrivateKeyASN1() {
-        return new OCTETSTRING(PKCS1.I2OSP(d, (curve.getP().bitLength()+7)/8));
+        return new OCTETSTRING(PKCS1.I2OSP(d, curve.getPBlen()));
     }
 
     public ECCurve getCurve() {

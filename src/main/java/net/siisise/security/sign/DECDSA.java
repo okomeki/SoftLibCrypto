@@ -70,12 +70,12 @@ public class DECDSA extends ECDSA {
 
         // 3.2. kの生成
         md.reset();
-        HMAC hmac = new HMAC(md);
+        HMAC mac = new HMAC(md);
         // hlen 仕様ではbit ここではbyte
-        int hlen = md.getDigestLength();
+        int hlen = mac.getMacLength();
         // 3.2. c. K の変数代用
         byte[] V = new byte[hlen];
-        hmac.init(V); // K
+        mac.init(V); // K
         // 3.2. b.
         Arrays.fill(V, (byte) 0x01); // SHA-256の場合
         // 3.2. d.
@@ -83,24 +83,24 @@ public class DECDSA extends ECDSA {
         byte[] ox = de.int2octets(x); // 秘密鍵x
         byte[] nonce = de.bits2octets(h); // K = h1 mod q
 
-        hmac.update(V);
-        hmac.update(new byte[]{0});
-        hmac.update(ox); // 秘密鍵 x [1, q-1]
-        hmac.update(nonce);
-        byte[] K = hmac.sign();
+        mac.update(V);
+        mac.write(0);
+        mac.update(ox); // 秘密鍵 x [1, q-1]
+        mac.update(nonce);
+        byte[] K = mac.sign();
 
         // 3.2. e
-        hmac.init(K);
-        hmac.update(V);
-        V = hmac.sign();
+        mac.init(K);
+        mac.update(V);
+        V = mac.sign();
 
         // f.
         // K = HMAC_K(V || 0x01 || int2octets(x) || bits2octets(h1))
-        hmac.update(V);
-        hmac.update(new byte[]{1});
-        hmac.update(ox); // 秘密鍵 x [1, q-1]
-        hmac.update(nonce);
-        K = hmac.sign();
+        mac.update(V);
+        mac.write(1);
+        mac.update(ox); // 秘密鍵 x [1, q-1]
+        mac.update(nonce);
+        K = mac.sign();
 
         BigInteger k;
         PacketA T = new PacketA();
@@ -108,14 +108,14 @@ public class DECDSA extends ECDSA {
         do {
 
             // g.
-            hmac.init(K);
-            hmac.update(V);
-            V = hmac.sign();
+            mac.init(K);
+            mac.update(V);
+            V = mac.sign();
 
             // h. 2.
             while (T.size() * 8 < de.qlen) {
-                hmac.update(V);
-                V = hmac.sign();
+                mac.update(V);
+                V = mac.sign();
                 T.put(V);
             }
 
@@ -123,10 +123,10 @@ public class DECDSA extends ECDSA {
             k = de.bits2int(T.toByteArray());
 
             // K = HMAC_K(V || 0x00)
-            hmac.init(K);
-            hmac.update(V);
-            hmac.update(new byte[]{0});
-            K = hmac.sign();
+            mac.init(K);
+            mac.update(V);
+            mac.update(new byte[]{0});
+            K = mac.sign();
 
         } while ((BigInteger.ZERO.compareTo(k) >= 0)
                 || (k.compareTo(q) >= 0));

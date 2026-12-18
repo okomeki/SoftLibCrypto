@@ -19,15 +19,19 @@ import java.math.BigInteger;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import net.siisise.bind.format.TypeFormat;
 import net.siisise.block.ByteBlock;
-import net.siisise.block.ReadablePoolBlock;
+import net.siisise.block.EditBlock;
 import net.siisise.block.ReadableBlock;
+import net.siisise.block.ReadablePoolBlock;
 import net.siisise.io.Input;
 import net.siisise.io.Output;
 import net.siisise.io.PacketA;
 import net.siisise.iso.asn1.tag.ASN1DERFormat;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
+import net.siisise.iso.asn1.tag.SEQUENCE;
+import net.siisise.iso.asn1.tag.SEQUENCEMap;
 import net.siisise.lang.Bin;
 import net.siisise.security.digest.BlockMessageDigest;
 import net.siisise.security.ec.EdWards;
@@ -66,10 +70,14 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
      */
     EdDSAPrivateKey pkey;
     EdDSAPublicKey pubKey;
+    EdWards curve;
     BlockMessageDigest H;
+    boolean phflag;
+    byte[] context;
+    BlockMessageDigest PH;
 
     byte[] dom;
-    Input block = new PacketA();
+    Output m2;
 
     public EdDSA() {
     }
@@ -78,20 +86,56 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
         this(k, null);
     }
 
+    /**
+     *
+     * @param k private key
+     * @param context
+     */
     public EdDSA(EdDSAPrivateKey k, byte[] context) {
+        this(k, false, context);
+    }
+
+    /**
+     *
+     * @param k private key
+     * @param ph prehash flag
+     * @param context
+     */
+    public EdDSA(EdDSAPrivateKey k, boolean ph, byte[] context) {
         pkey = k;
-        EdWards curve = k.getCurve();
-        if (context != null && context.length > 0) {
-            dom = curve.dom(0, context);
-        } else {
-            dom = curve.id();
-        }
+        curve = k.getCurve();
+        dom = curve.dom(ph, context);
+        phflag = ph;
+        this.context = context;
         preSign();
     }
 
     public EdDSA(EdDSAPublicKey pub) {
+        this(pub, false, null);
+    }
+
+    public EdDSA(EdDSAPublicKey pub, byte[] context) {
+        this(pub, false, context);
+    }
+
+    /**
+     *
+     * @param pub 公開鍵
+     * @param ph prehash flag
+     * @param context context
+     */
+    public EdDSA(EdDSAPublicKey pub, boolean ph, byte[] context) {
         pubKey = pub;
-        dom = pub.getCurve().id();
+        curve = pub.getCurve();
+        dom = curve.dom(ph, context);
+        phflag = ph;
+        this.context = context; // dom再生成用
+        if (ph) {
+            m2 = curve.H();
+        } else {
+            m2 = new PacketA();
+        }
+        PH = null; // 秘密鍵系がないのでnull
     }
 
     /**
@@ -101,17 +145,15 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
      */
     @Override
     public int getKeyLength() {
-        return pkey.getCurve().b / 8;
+        return curve.b / 8;
     }
 
     @Override
     public void update(byte[] src, int offset, int length) {
-        if (pkey != null) {
-            H.update(src, offset, length);
+        if (PH != null) {
+            PH.update(src, offset, length);
         }
-//        EditBlock edit = EditBlock.wrap(src, offset, length);
-        ((Output) block).write(src, offset, length);
-//        block.addDirectNext(edit);
+        m2.write(src, offset, length);
     }
 
     public void write(ReadableBlock src, int offset, int length) {
@@ -125,23 +167,29 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
         long ret = src.length();
         if (src instanceof ReadableBlock) {
             ReadableBlock b = (ReadableBlock) src;
-            if (block instanceof PacketA) {
-                ReadableBlock s = new ByteBlock(block.toByteArray());
-                block = new ReadablePoolBlock();
-                ((ReadablePoolBlock) block).addDirectNext(s);
-            }
             p = b.backLength();
             if (p != 0) {
                 b = b.sub(p, ret);
             }
-            H.update(b);
-            b.seek(0);
+            if (m2 instanceof PacketA) {
+                ReadableBlock s = new ByteBlock(((PacketA) m2).toByteArray());
+                m2 = new ReadablePoolBlock();
+                ((ReadablePoolBlock) m2).addDirectNext(s);
+            }
 
-            block = b;
+            m2.write(b);
+            b.seek(0);
+            if (PH != null) {
+                PH.update(b);
+                b.seek(0);
+            }
+
         } else {
             byte[] d = src.toByteArray();
-            H.update(d);
-            ((Output) block).write(d);
+            if (PH != null) {
+                PH.update(d);
+            }
+            m2.write(d);
         }
         return ret;
     }
@@ -160,8 +208,9 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
         try {
             srnd = SecureRandom.getInstanceStrong();
             srnd.nextBytes(key);
+            this.curve = curve;
             pkey = new EdDSAPrivateKey(curve, key);
-            dom = curve.id();
+            dom = curve.dom(phflag, context);
             preSign();
             OCTETSTRING oct = new OCTETSTRING(key);
             ASN1DERFormat der = new ASN1DERFormat();
@@ -185,11 +234,22 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
     }
 
     void preSign() {
-        byte[] prefix = pkey.getPrefix();
-        EdWards curve = pkey.getCurve();
-        H = curve.H();
-        H.update(dom);
-        H.update(prefix);
+        //r = H(dom || prefix || M)
+        if (pkey != null) {
+            H = curve.H();
+            H.update(dom);
+            H.update(pkey.getPrefix());
+        } else {
+            H = null;
+        }
+        
+        if (phflag) {
+            PH = null;
+            m2 = curve.H();
+        } else {
+            PH = H;
+            m2 = new PacketA();
+        }
     }
 
     /**
@@ -199,64 +259,77 @@ public class EdDSA extends Output.AbstractOutput implements SignVerify {
      */
     @Override
     public byte[] sign() {
-        EdWards curve = pkey.getCurve();
+        return sign(new LEFormat(curve.b));
+    }
+
+    public <V> V sign(TypeFormat<V> format) {
+        if (phflag) { // m2 をハッシュ化してから PH 側へ
+            byte[] pre = ((BlockMessageDigest)m2).digest();
+            //r = H(dom || prefix || M)
+            H.update(pre);
+            //    PH = H; // r用
+            m2 = EditBlock.wrap(pre); // k用
+        }
+
         // 2.
         BigInteger r = Bin.lbtobi(H.digest()).mod(curve.L);
         // 3.
-        byte[] R = curve.nE(r); // チェック済み
-        H.update(dom);
-        H.update(R);
-        H.update(pkey.getA());
-        
-        if (block instanceof ReadableBlock) {
-            ((ReadableBlock)block).seek(0);
+        byte[] R = curve.nE(r).encXY(); // チェック済み
+        // k
+        if (m2 instanceof ReadableBlock) {
+            ((ReadableBlock) m2).seek(0);
         }
-        //byte[] phM = block.toByteArray(); //curve.PH(); // PH(M)
-        H.update(block);
-        //H.update(phM);
-        block = new PacketA(); // new MultiBlock(List.of());
-
-        BigInteger k = Bin.lbtobi(H.digest()).mod(curve.L);
+        BigInteger k = k(R, pkey.getA(), (Input) m2);
         BigInteger s = pkey.gets();
-        byte[] S = curve.ENC(r.add(k.multiply(s)));
-        PacketA d = new PacketA();
-        d.dwrite(R);
-        d.dwrite(S);
+        BigInteger S = r.add(k.multiply(s)).mod(curve.L);
+
+        SEQUENCEMap d = new SEQUENCEMap();
+        d.put("r", R);
+        d.put("s", S);
 
         preSign();
-        return d.toByteArray();
+        return (V) d.rebind(format);
+    }
+
+    /**
+     * k = H( dom( ) || R, A, M )
+     */
+    private BigInteger k(byte[] R, byte[] A, Input M) {
+        BlockMessageDigest h = curve.H();
+        h.write(dom);
+        h.write(R);
+        h.write(A);
+        h.write(M);
+        return Bin.lbtobi(h.digest()).mod(curve.L);
     }
 
     /**
      * 検証. Verify.
-     *
+     * 
      * @param sign R | S
      * @return
      */
     @Override
     public boolean verify(byte[] sign) {
         byte[] Ab = genPubKey();
-        EdWards curve = pubKey.getCurve();
         int hlen = curve.b / 8;
         byte[] Rb = Arrays.copyOfRange(sign, 0, hlen);
         BigInteger S = Bin.lbtobi(Arrays.copyOfRange(sign, hlen, hlen * 2));
-        if (S.compareTo(curve.L) >= 0) {
+        if (sign.length != hlen*2 || S.compareTo(curve.L) >= 0) {
             throw new IllegalStateException();
         }
-        H = curve.H();
-        H.update(dom);
-        H.update(Rb);
-        H.update(Ab);
-//        byte[] phM = block.toByteArray();
-//        block.seek(0);
-        H.update(block);
-        block = new PacketA();
-        byte[] h = H.digest();
-        BigInteger k = Bin.lbtobi(h).mod(curve.L);
+        Input in;
+        if (phflag) {
+            in = ReadableBlock.wrap(((BlockMessageDigest)m2).digest());
+        } else {
+            in = (Input) m2;
+        }
+        BigInteger k = k(Rb, Ab, in);
+        preSign();
         EdWards.Point R = curve.decXY(Rb);
         EdWards.Point A = curve.decXY(Ab);
         EdWards.Point RkA = R.add(A.nE(k));
-        EdWards.Point SB = curve.G.nE(S);
+        EdWards.Point SB = curve.nE(S);
         return SB.equals(RkA);
     }
 }

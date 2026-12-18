@@ -16,14 +16,17 @@
 package net.siisise.security.sign;
 
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 import net.siisise.bind.Rebind;
 import net.siisise.bind.format.TypeFormat;
 import net.siisise.ietf.pkcs1.PKCS1;
+import net.siisise.io.PacketA;
 
 /**
- * IEEE P1363
+ * IEEE P1363.
+ * Big Endian.
  */
 public class P1363Format implements TypeFormat<byte[]> {
 
@@ -47,7 +50,7 @@ public class P1363Format implements TypeFormat<byte[]> {
 
     @Override
     public byte[] booleanFormat(boolean bool) {
-        throw new UnsupportedOperationException("Not supported yet.");
+        return bool ? new byte[] { 1 } : new byte[] { 0 };
     }
 
     @Override
@@ -59,33 +62,36 @@ public class P1363Format implements TypeFormat<byte[]> {
     }
 
     @Override
+    public byte[] byteArrayFormat(byte[] array) {
+        return array.clone();
+    }
+
+    @Override
     public byte[] stringFormat(String str) {
-        throw new UnsupportedOperationException("Not supported yet.");
+        return str.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
     public byte[] mapFormat(Map map) {
-        int size = map.size();
-        byte[] tmp = new byte[bsize * size];
+        PacketA pac = new PacketA();
         Map<?, Object> m = map;
         Collection<Object> v = m.values();
         Object[] s = v.stream().map(n -> Rebind.valueOf(n, this)).toArray();
-        for (int i = 0; i < s.length; i++) {
-            System.arraycopy((byte[]) s[i], 0, tmp, bsize * i, bsize);
+        for (Object bin : s) {
+            pac.dwrite((byte[])bin);
         }
-        return tmp;
+        return pac.toByteArray();
     }
 
     @Override
     public byte[] collectionFormat(Collection col) {
-        int size = col.size();
         Collection<Object> v = col;
-        byte[] tmp = new byte[bsize * size];
+        PacketA tmp = new PacketA();
         Object[] s = v.stream().map(n -> Rebind.valueOf(n, this)).toArray();
-        for (int i = 0; i < s.length; i++) {
-            System.arraycopy((byte[]) s[i], 0, tmp, bsize * i, bsize);
+        for (Object item : s) {
+            tmp.dwrite((byte[]) item);
         }
-        return tmp;
+        return tmp.toByteArray();
     }
 
 }
