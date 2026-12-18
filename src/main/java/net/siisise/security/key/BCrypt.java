@@ -21,22 +21,29 @@ import net.siisise.lang.Bin;
 import net.siisise.security.block.Blowfish;
 
 /**
- *
+ * MCF
  */
 public class BCrypt implements KDF {
-    
+
     private static final int[] CTEXT = Bin.btoi("OrpheanBeholderScryDoubt".getBytes(StandardCharsets.UTF_8));
+    public static final String PBKDF_CTEXT = "OxychromaticBlowfishSwatDynamite";
+    int[] ctext;
     int cost = 12;
     byte[] salt;
     int len = 23;
     
     public BCrypt(int cost) {
         this.cost = cost;
+        ctext = CTEXT;
     }
     
+    public void setC(String txt) {
+        ctext = Bin.btoi(txt.getBytes(StandardCharsets.UTF_8));
+    }
+
     /**
      * 
-     * @param cost
+     * @param cost 4 to 31
      * @param salt
      * @param len 23くらい?
      */
@@ -54,22 +61,43 @@ public class BCrypt implements KDF {
         return kdf(password, len);
     }
 
+    /**
+     * MCF の出力長 23 byte
+     * @param password
+     * @param len 23 最大 24 25以降は独自拡張
+     * @return 
+     */
     @Override
     public byte[] kdf(byte[] password, int len) {
         
         Blowfish fish = eksBlowfishSetup(cost, salt, password);
-        int[] itext = CTEXT;
-        for (int i = 0; i < 64; i++) {
-            itext = fish.encrypt(itext);
-        }
+        int[] itext = ctext;
+            for (int i = 0; i < 64; i++) {
+                itext = fish.encrypt(itext);
+            }
         return Arrays.copyOf(Bin.itob(itext), len);
     }
     
+    /**
+     * Expensive Key Schedule
+     * @param cost 4 to 31 rounds = 2^cost
+     * @param salt 128bit
+     * @param password max 72
+     * @return 
+     */
     Blowfish eksBlowfishSetup(int cost, byte[] salt, byte[] password) {
         Blowfish fish = new Blowfish();
         byte[] passz = Arrays.copyOf(password, password.length + 1);
         
-        fish.initBcrypt(cost, salt, passz);
+        if (cost < 4) {
+            cost = 4;
+        }
+        if (cost > 31) {
+            throw new IllegalStateException();
+        }
+//        long rounds = 1L << cost;
+
+        fish.initBcryptEks(cost, salt, passz);
         return fish;
     }
     

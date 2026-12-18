@@ -331,7 +331,7 @@ public class Blowfish extends IntBlock {
     private int[] S2;
     private int[] S3;
     private int[] S4;
-
+    
     @Override
     public int getBlockLength() {
         return 64;
@@ -356,13 +356,13 @@ public class Blowfish extends IntBlock {
     }
 
     /**
-     * Bcrypt 用初期化
-     *
-     * @param cost 4 - 31
+     * Expensive Key Schedule 初期化.
+     * パスワード(Bcrypt)用
+     * @param cost 4 - 31 : 2^cost
      * @param salt 128bit
      * @param key password 72文字まで有効 NUL可 + \0 有り (最大73オクテット以降無視)
      */
-    public void initBcrypt(int cost, byte[] salt, byte[] key) {
+    public void initBcryptEks(int cost, byte[] salt, byte[] key) {
         if (cost < 4) {
             cost = 4;
         }
@@ -381,7 +381,26 @@ public class Blowfish extends IntBlock {
         }
     }
 
-    void initCipher() {
+    /**
+     * bcrypt_pbkdf用.
+     * @param hsalt
+     * @param hpass 
+     */
+    public void initBCryptPBKDFEks(byte[] hsalt, byte[] hpass) {
+        initCipher();
+
+        expandKey(hsalt, hpass);
+
+        for (long l = 0; l < 64; l++) {
+            expandKey(hsalt);
+            expandKey(hpass); // saltなしなので標準を利用.
+        }
+    }
+
+    /**
+     * 3.1.1. P配列, S-Boxの初期化
+     */
+    public void initCipher() {
         P = pArray.clone();
 //        S = new int[4][];
         S[0] = S1 = sBox0.clone();
@@ -392,22 +411,19 @@ public class Blowfish extends IntBlock {
 
     /**
      * 鍵拡張.
-     *
+     * salt 省略しただけ
      * @param key key
      */
-    void expandKey(byte[] key) {
+    public void expandKey(byte[] key) {
         // setting up the P-array
-        int keyIndex = 0;
-        for (int i = 0; i < N + 2; i++) {
-            int value = 0;
-            for (int j = 0; j < 4; j++) { // draft の間違い?
-                value = (value << 8) | (key[keyIndex++] & 0xff);
-                keyIndex %= key.length;
-            }
-            P[i] ^= value;
-        }
+        // first phase
+//        byte[] salt = new byte[16];
+//        expandKey(salt, key);
+        
+        settingUpP(key);
 
-        // data
+        // 3.1.2.
+        // CBC っぽい拡散
         int[] d = new int[2];
         for (int i = 0; i < N + 2; i += 2) {
             d = encrypt(d, 0);
@@ -432,21 +448,13 @@ public class Blowfish extends IntBlock {
      * @param byteSalt 128bit 16 byte 4int
      * @param key password 72文字まで有効 NUL可
      */
-    void expandKey(byte[] byteSalt, byte[] key) {
+    public void expandKey(byte[] byteSalt, byte[] key) {
         int[] salt = Bin.btoi(byteSalt); // int[4]
 
-        // setting up the P-array
-        int keyIndex = 0;
-        for (int i = 0; i < N + 2; i++) {
-            int value = 0;
-            for (int j = 0; j < 4; j++) { // draft の間違い?
-                value = (value << 8) | (key[keyIndex++] & 0xff);
-                keyIndex %= key.length; // 2aまでは lengthがバイト?
-            }
-            P[i] ^= value;
-        }
+        // first phase
+        settingUpP(key);
 
-        int[] d = new int[2];
+        int[] d = new int[2]; // CBC ?
         for (int i = 0; i < N + 2; i += 2) {
             Bin.xorl(d, salt, i % 4, 2);
             d = encrypt(d, 0);
@@ -462,6 +470,24 @@ public class Blowfish extends IntBlock {
                 S[i][j] = d[0];
                 S[i][j + 1] = d[1];
             }
+        }
+    }
+
+    /**
+     * 3.1.2.
+     * first phase
+     * @param key 
+     */
+    private void settingUpP(byte[] key) {
+        // setting up the P-array
+        int keyIndex = 0;
+        for (int i = 0; i < N + 2; i++) {
+            int value = 0;
+            for (int j = 0; j < 4; j++) { // draft の間違い?
+                value = (value << 8) | (key[keyIndex++] & 0xff);
+                keyIndex %= key.length; // 2aまでは lengthがバイト?
+            }
+            P[i] ^= value;
         }
     }
 
