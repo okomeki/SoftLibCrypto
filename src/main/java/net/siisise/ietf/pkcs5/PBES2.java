@@ -17,7 +17,7 @@ package net.siisise.ietf.pkcs5;
 
 import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.iso.asn1.ASN1Util;
-import net.siisise.iso.asn1.tag.ASN1DERFormat;
+import net.siisise.iso.asn1.ASN1X690;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
 import net.siisise.iso.asn1.tag.SEQUENCE;
@@ -254,7 +254,7 @@ public class PBES2 implements PBES {
         map.put("keyDerivationFunc", new AlgorithmIdentifier(PBES2.id_PBES2, pa.encode()));
         map.put("encryptionScheme", new OCTETSTRING(c));
         
-        return (byte[]) map.rebind(new ASN1DERFormat());
+        return (byte[]) map.rebind(ASN1X690.DER);
     }
     
     public static byte[] decryptAll(byte[] compress, byte[] password) {
