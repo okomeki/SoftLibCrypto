@@ -85,6 +85,15 @@ public class SSA {
     }
 
     public static SignVerify decode(AlgorithmIdentifier alg) {
+        if (ECDSA.ecdsa_with_SHA256.equals(alg.algorithm)) {
+            return new ECDSA(new SHA256());
+        } else if (ECDSA.ecdsa_with_SHA384.equals(alg.algorithm)) {
+            return new ECDSA(new SHA384());
+        } else if (ECDSA.ecdsa_with_SHA512.equals(alg.algorithm)) {
+            return new ECDSA(new SHA512());
+        } else if (ECDSA.ecdsa_with_SHA224.equals(alg.algorithm)) {
+            return new ECDSA(new SHA224());
+        }
         SignVerify ssa = decode(alg.algorithm);
         if (ssa == null) {
             if (RSASSA_PSS.OID.equals(alg.algorithm)) {
