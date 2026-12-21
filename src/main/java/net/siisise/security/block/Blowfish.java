@@ -323,7 +323,7 @@ public class Blowfish extends IntBlock {
         0x9216D5D9, 0x8979FB1B
     };
 
-    private final int N = 16; // rounds
+    private static final int N = 16; // rounds
 
     private int[] P;
     private final int[][] S = new int[4][];
@@ -331,7 +331,7 @@ public class Blowfish extends IntBlock {
     private int[] S2;
     private int[] S3;
     private int[] S4;
-
+    
     @Override
     public int getBlockLength() {
         return 64;
@@ -356,13 +356,13 @@ public class Blowfish extends IntBlock {
     }
 
     /**
-     * Bcrypt 用初期化
-     *
-     * @param cost 4 - 31
+     * Expensive Key Schedule 初期化.
+     * パスワード(Bcrypt)用
+     * @param cost 4 - 31 : 2^cost
      * @param salt 128bit
      * @param key password 72文字まで有効 NUL可 + \0 有り (最大73オクテット以降無視)
      */
-    public void initBcrypt(int cost, byte[] salt, byte[] key) {
+    public void initBcryptEks(int cost, byte[] salt, byte[] key) {
         if (cost < 4) {
             cost = 4;
         }
@@ -372,16 +372,38 @@ public class Blowfish extends IntBlock {
 
         initCipher();
 
-        expandKey(salt, key);
+        int[] ikey = intLoop(key);
+        int[] isalt = intLoop(salt);
 
+        expandKey(isalt, ikey);
+        
         long rounds = 1L << cost;
         for (long l = 0; l < rounds; l++) {
-            expandKey(key); // saltなしなので標準を利用.
-            expandKey(salt);
+            expandKey(ikey); // saltなしなので標準を利用.
+            expandKey(isalt);
         }
     }
 
-    void initCipher() {
+    /**
+     * bcrypt_pbkdf用.
+     * @param hsalt
+     * @param hpass 
+     */
+    public void initBCryptPBKDFEks(byte[] hsalt, byte[] hpass) {
+        initCipher();
+
+        expandKey(hsalt, hpass);
+
+        for (long l = 0; l < 64; l++) {
+            expandKey(hsalt);
+            expandKey(hpass); // saltなしなので標準を利用.
+        }
+    }
+
+    /**
+     * 3.1.1. P配列, S-Boxの初期化
+     */
+    public void initCipher() {
         P = pArray.clone();
 //        S = new int[4][];
         S[0] = S1 = sBox0.clone();
@@ -392,22 +414,19 @@ public class Blowfish extends IntBlock {
 
     /**
      * 鍵拡張.
-     *
+     * salt 省略しただけ
      * @param key key
      */
-    void expandKey(byte[] key) {
+    public void expandKey(byte[] key) {
         // setting up the P-array
-        int keyIndex = 0;
-        for (int i = 0; i < N + 2; i++) {
-            int value = 0;
-            for (int j = 0; j < 4; j++) { // draft の間違い?
-                value = (value << 8) | (key[keyIndex++] & 0xff);
-                keyIndex %= key.length;
-            }
-            P[i] ^= value;
-        }
+        // first phase
+//        byte[] salt = new byte[16];
+//        expandKey(salt, key);
+        
+        settingUpP(key);
 
-        // data
+        // 3.1.2.
+        // CBC っぽい拡散
         int[] d = new int[2];
         for (int i = 0; i < N + 2; i += 2) {
             d = encrypt(d, 0);
@@ -429,26 +448,19 @@ public class Blowfish extends IntBlock {
      * 鍵拡張bcrypt用salt付き.
      * password 256バイト越えの場合は2aと2bの結果が違うのかも
      *
-     * @param byteSalt 128bit 16 byte 4int
+     * @param byteSalt salt
      * @param key password 72文字まで有効 NUL可
      */
-    void expandKey(byte[] byteSalt, byte[] key) {
-        int[] salt = Bin.btoi(byteSalt); // int[4]
+    public void expandKey(byte[] byteSalt, byte[] key) {
+        int[] salt = intLoop(byteSalt); // = Bin.btoi(byteSalt);
+        int saltlen = salt.length;
 
-        // setting up the P-array
-        int keyIndex = 0;
-        for (int i = 0; i < N + 2; i++) {
-            int value = 0;
-            for (int j = 0; j < 4; j++) { // draft の間違い?
-                value = (value << 8) | (key[keyIndex++] & 0xff);
-                keyIndex %= key.length; // 2aまでは lengthがバイト?
-            }
-            P[i] ^= value;
-        }
+        // first phase
+        settingUpP(key);
 
-        int[] d = new int[2];
+        int[] d = new int[2]; // CBC ?
         for (int i = 0; i < N + 2; i += 2) {
-            Bin.xorl(d, salt, i % 4, 2);
+            Bin.xorl(d, salt, i % saltlen, 2);
             d = encrypt(d, 0);
             P[i] = d[0];
             P[i + 1] = d[1];
@@ -457,11 +469,124 @@ public class Blowfish extends IntBlock {
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 256; j += 2) {
                 // Pでsaltを奇数個使用したので後ろから使う
-                Bin.xorl(d, salt, (j + 2) % 4, 2);
+                Bin.xorl(d, salt, (j + N + 2) % saltlen, 2);
                 d = encrypt(d, 0);
                 S[i][j] = d[0];
                 S[i][j + 1] = d[1];
             }
+        }
+    }
+
+    /**
+     * 3.1.2.
+     * first phase
+     * P xor Key
+     * @param key 
+     */
+    private void settingUpP(byte[] key) {
+        // setting up the P-array
+        int keyIndex = 0;
+        for (int i = 0; i < N + 2; i++) {
+            for (int j = 24; j >= 0; j-=8) { // draft の間違い?
+                P[i] ^= (key[keyIndex++] & 0xff) << j;
+                keyIndex %= key.length; // 2aまでは lengthがバイト?
+            }
+        }
+    }
+
+    /**
+     * 鍵拡張.
+     * salt 省略しただけ
+     * @param key key
+     */
+    public void expandKey(int[] key) {
+        // setting up the P-array
+        // first phase
+//        byte[] salt = new byte[16];
+//        expandKey(salt, key);
+        
+        settingUpP(key);
+
+        // 3.1.2.
+        // CBC っぽい拡散
+        int[] d = new int[2];
+        for (int i = 0; i < N + 2; i += 2) {
+            d = encrypt(d, 0);
+            P[i] = d[0]; // high32( data );
+            P[i + 1] = d[1]; // low32( data );
+        }
+
+        // 3.1.3 Setting up the S-boxes
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 256; j += 2) {
+                d = encrypt(d, 0);
+                S[i][j] = d[0];
+                S[i][j + 1] = d[1];
+            }
+        }
+    }
+    /**
+     * 鍵拡張bcrypt用salt付き.
+     * password 256バイト越えの場合は2aと2bの結果が違うのかも
+     *
+     * @param salt salt
+     * @param key password 72文字まで有効 NUL可
+     */
+    public void expandKey(int[] salt, int[] key) {
+        int saltlen = salt.length;
+
+        // first phase
+        settingUpP(key);
+
+        int[] d = new int[2]; // CBC ?
+        for (int i = 0; i < N + 2; i += 2) {
+            Bin.xorl(d, salt, i % saltlen, 2);
+            d = encrypt(d, 0);
+            P[i] = d[0];
+            P[i + 1] = d[1];
+        }
+
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 256; j += 2) {
+                // Pでsaltを奇数個使用したので後ろから使う
+                Bin.xorl(d, salt, (j + N + 2) % saltlen, 2);
+                d = encrypt(d, 0);
+                S[i][j] = d[0];
+                S[i][j + 1] = d[1];
+            }
+        }
+    }
+
+    /**
+     * ループ展開要素のint化.
+     * @param src salt または key 2バイト以上?
+     * @return 
+     */
+    public static int[] intLoop(byte[] src) {
+        int saltlen;
+        if (src.length % 4 != 0) {
+            saltlen = src.length;
+            byte[] tmp = new byte[src.length * 4];
+            for (int i = 0; i < 4; i++) {
+                System.arraycopy(src, 0, tmp, i * saltlen, saltlen);
+            }
+            return Bin.btoi(tmp);
+        } else {
+            return Bin.btoi(src);
+        }
+        
+    }
+
+    /**
+     * 3.1.2.
+     * first phase
+     * P xor Key
+     * @param key 
+     */
+    private void settingUpP(int[] key) {
+        // setting up the P-array
+        for (int i = 0; i < N + 2; i++) {
+            P[i] ^= key[i % key.length];
         }
     }
 
@@ -472,6 +597,13 @@ public class Blowfish extends IntBlock {
                 + S4[ data        & 0xff];
     }
 
+    /**
+     * 64bit 暗号化.
+     * M to C
+     * @param src M
+     * @param offset 位置
+     * @return C 64bit
+     */
     @Override
     public int[] encrypt(int[] src, int offset) {
         int l = src[offset];
@@ -487,6 +619,13 @@ public class Blowfish extends IntBlock {
         return new int[]{r, l};
     }
 
+    /**
+     * 複合.
+     * C to M.
+     * @param src C
+     * @param offset 位置
+     * @return M
+     */
     @Override
     public int[] decrypt(int[] src, int offset) {
         int r = src[offset];

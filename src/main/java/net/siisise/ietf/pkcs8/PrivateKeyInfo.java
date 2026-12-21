@@ -22,6 +22,7 @@ import net.siisise.bind.format.TypeFormat;
 import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.iso.asn1.ASN1Cls;
 import net.siisise.iso.asn1.ASN1Tag;
+import net.siisise.iso.asn1.annotation.Implicit;
 import net.siisise.iso.asn1.tag.ASN1Convert;
 import net.siisise.iso.asn1.tag.INTEGER;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
@@ -73,6 +74,7 @@ public class PrivateKeyInfo {
      * attributes [0] IMPLICIT Attributes OPTIONAL
      * Attributes ::= SET OF Attribute
      */
+    @Implicit(0)
     List attributes;
 
     public PrivateKeyInfo() {
