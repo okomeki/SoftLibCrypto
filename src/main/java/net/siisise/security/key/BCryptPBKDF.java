@@ -67,19 +67,14 @@ public class BCryptPBKDF implements KDF {
             throw new IllegalStateException();
         }
         SHA512 sha = new SHA512();
-        //sha.update(Bin.itob(new int[]{password.length}));
         byte[] Hpass = sha.digest(password);
-//        System.out.println("Hpass: " + Bin.toHex(Hpass));
         
         byte[] gen = new byte[len];
         int gl = (len + 31) / 32;
         int lp = (len + gl - 1) / gl; //32; //(len + gl - 1) / gl;
-        System.out.println("len:ブロック長gl:ブロック数lp = " + len + ":" + gl + ":" + lp);
 
         for (int count = 0; count < gl; count++) {
-            //sha.update(Bin.itob(new int[]{salt.length}));
             sha.update(salt);
-//            System.out.println(Bin.toHex(Bin.lito));
             byte[] Hsalt = sha.digest(Bin.itob(new int[]{count + 1}));
             byte[] u = hash(Hpass, Hsalt);
             byte[] out = u;
@@ -88,21 +83,16 @@ public class BCryptPBKDF implements KDF {
                 u = hash(Hpass, Hsalt);
                 Bin.xorl(out, u); 
             }
-            System.out.println(Bin.toHex(out));
             int max = len;
-            System.out.println("max:" + max);
             lp = Math.min(lp, max);
-            System.out.println("lp :" + lp);
             for (int i = 0; i < lp; i++) {
                 int dest = i * gl + count;
                 if (dest >= len) {
                     break;
                 }
-                System.out.print(" " + dest);
                 gen[dest] = out[i];
                 max--;
             }
-            System.out.println();
         }
         return gen;
     }
@@ -117,14 +107,15 @@ public class BCryptPBKDF implements KDF {
 
         Blowfish fish = new Blowfish();
         
-//        fish.initBCryptPBKDFEks(hsalt, hpass);
+        int[] ipass = Blowfish.intLoop(hpass);
+        int[] isalt = Blowfish.intLoop(hsalt);
+        
         fish.initCipher();
-//        fish.init(CTEXT);
-        fish.expandKey(hsalt, hpass);
+        fish.expandKey(isalt, ipass);
 
         for (int i = 0; i < 64; i++) {
-            fish.expandKey(hsalt);
-            fish.expandKey(hpass);
+            fish.expandKey(isalt);
+            fish.expandKey(ipass);
         }
         // initBCryptPBKDF ここまで
 
@@ -135,20 +126,4 @@ public class BCryptPBKDF implements KDF {
         
         return Bin.litob(cdata);
     }
-    
-    Blowfish eks(int cost, byte[] hsalt, byte[] hpass) {
-        Blowfish fish = new Blowfish();
-        
-        fish.initCipher();
-        fish.initBcryptEks(cost, hsalt, hpass);
-        fish.expandKey(hsalt, hpass);
-        
-        
-        for (int i = 0; i < 64; i++) {
-            fish.expandKey(hsalt);
-            fish.expandKey(hpass);
-        }
-        return fish;
-    }
-    
 }

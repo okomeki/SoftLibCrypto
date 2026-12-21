@@ -130,9 +130,9 @@ public class BCryptMCF implements ModularCryptFormat {
         String[] spp = code.split("\\x24");
         if (hds.contains(spp[1])) {
             int mcfCost = Integer.parseInt(spp[2]);
-            String textsalt = spp[3].substring(0, 22);
+            String textsalt = spp[3].substring(0, 22); // 16byte
             BASE64 mcf = new BASE64(BASE64.Type.BCRYPT, 0);
-            byte[] salt = mcf.decode(textsalt);
+            byte[] salt = mcf.decode(textsalt); // 128bit
 
             String e = encode(mcfCost, salt, pass);
             String[] espp = e.split("\\x24");

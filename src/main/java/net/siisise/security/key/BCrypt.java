@@ -44,7 +44,7 @@ public class BCrypt implements KDF {
     /**
      * 
      * @param cost 4 to 31
-     * @param salt
+     * @param salt 128bit ?
      * @param len 23くらい?
      */
     public void init(int cost, byte[] salt, int len) {
