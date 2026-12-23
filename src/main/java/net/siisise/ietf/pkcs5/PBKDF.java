@@ -15,6 +15,7 @@
  */
 package net.siisise.ietf.pkcs5;
 
+import net.siisise.block.ReadableBlock;
 import net.siisise.security.key.KDF;
 
 /**
@@ -57,4 +58,27 @@ public interface PBKDF extends KDF {
      */
     @Override
     byte[] kdf(byte[] password);
-}
+
+    /**
+     * 複数パラメータを生成する.
+     * 一括生成した派生鍵を複数に分割する
+     *
+     * @param password パスワード
+     * @param dkLens 派生鍵出力長 複数指定可能
+     * @return 派生鍵
+     */
+    default byte[][] pbkdf(byte[] password, int... dkLens) {
+        int sum = 0;
+        for (int i = 0; i < dkLens.length; i++) {
+            sum += dkLens[i];
+        }
+
+        byte[] dkbase = kdf(password, sum);
+        ReadableBlock dk = ReadableBlock.wrap(dkbase);
+        byte[][] dks = new byte[dkLens.length][];
+        for (int i = 0; i < dkLens.length; i++) {
+            dks[i] = new byte[dkLens[i]];
+            dk.read(dks[i]);
+        }
+        return dks;
+    }}

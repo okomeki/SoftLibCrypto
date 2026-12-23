@@ -38,6 +38,7 @@ public class EdDSAPublicKey implements PublicKey {
 
     /**
      * 公開鍵.
+     *
      * @param curve EdWards 楕円曲線
      * @param A 秘密鍵座標
      */
@@ -61,6 +62,7 @@ public class EdDSAPublicKey implements PublicKey {
     /**
      * Algorithm Name.
      * Ed25519 / Ed448
+     *
      * @return Ed25519 | Ed448
      */
     @Override

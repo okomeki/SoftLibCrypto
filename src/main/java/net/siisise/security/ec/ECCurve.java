@@ -47,6 +47,8 @@ public interface ECCurve {
      * @return 
      */
     EllipticCurve.ECPoint toPoint(BigInteger x, boolean yf);
+    
+    EllipticCurve.ECPoint toPoint(byte[] xy);
 
     /**
      * 初期座標のn倍.

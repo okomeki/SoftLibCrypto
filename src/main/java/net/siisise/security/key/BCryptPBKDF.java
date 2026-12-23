@@ -16,6 +16,7 @@
 package net.siisise.security.key;
 
 import java.nio.charset.StandardCharsets;
+import net.siisise.ietf.pkcs5.PBKDF;
 import net.siisise.lang.Bin;
 import net.siisise.security.block.Blowfish;
 import net.siisise.security.digest.SHA512;
@@ -24,7 +25,7 @@ import net.siisise.security.digest.SHA512;
  * OpenSSH bcrypt-pbkdf2
  * MCF ではない方
  */
-public class BCryptPBKDF implements KDF {
+public class BCryptPBKDF implements PBKDF {
 
     private static final int[] CTEXT = Bin.btoi("OxychromaticBlowfishSwatDynamite".getBytes(StandardCharsets.UTF_8));
 
@@ -39,58 +40,73 @@ public class BCryptPBKDF implements KDF {
      * @param len 23くらい?
      */
     public void init(int rounds, byte[] salt, int len) {
-        if (rounds < 1 || len <= 0 || salt == null || salt.length == 0) {
+        init(salt, rounds);
+        if (len <= 0) {
             throw new IllegalStateException();
         }
-        this.rounds = rounds;
-        this.salt = salt.clone();
         this.len = len;
     }
 
     @Override
+    public void init(byte[] salt, int c) {
+        if (c < 1 || salt == null || salt.length == 0) {
+            throw new IllegalStateException();
+        }
+        rounds = c;
+        this.salt = salt.clone();
+    }
+
+    @Override
     public byte[] kdf(byte[] password) {
-        return kdf(password, len);
+        return pbkdf(password, salt, rounds, len);
+    }
+
+    @Override
+    public byte[] kdf(byte[] password, int dkLen) {
+        return pbkdf(password, salt, rounds, dkLen);
     }
 
     /**
      * bcrypt pbkdf 主処理.
      * @param password password
-     * @param len 出力長 byte
+     * @param dkLen 出力長 byte
      * @return 
      */
     @Override
-    public byte[] kdf(byte[] password, int len) {
+    public byte[] pbkdf(byte[] password, byte[] salt, int c, int dkLen) {
         if (password == null || password.length == 0) {
             return null;
         }
-        if (len > 1024 || len < 1) {
+        if (dkLen > 1024 || dkLen < 1) {
             throw new IllegalStateException();
         }
         SHA512 sha = new SHA512();
         byte[] Hpass = sha.digest(password);
+        int[] ipass = Bin.btoi(Hpass); // Blowfish.intLoop(Hpass);
         
-        byte[] gen = new byte[len];
-        int gl = (len + 31) / 32;
-        int lp = (len + gl - 1) / gl; //32; //(len + gl - 1) / gl;
+        byte[] gen = new byte[dkLen];
+        int gl = (dkLen + 31) / 32;
+        int lp = (dkLen + gl - 1) / gl; //32; //(len + gl - 1) / gl;
 
         for (int count = 0; count < gl; count++) {
+            int[] out = new int[CTEXT.length];
             sha.update(salt);
-            byte[] Hsalt = sha.digest(Bin.itob(new int[]{count + 1}));
-            byte[] u = hash(Hpass, Hsalt);
-            byte[] out = u;
-            for (int i = 2; i <= rounds; i++) {
-                Hsalt = sha.digest(u);
-                u = hash(Hpass, Hsalt);
-                Bin.xorl(out, u); 
+            byte[] u = Bin.toByte(count + 1);
+            for (int i = 1; i <= c; i++) {
+                byte[] Hsalt = sha.digest(u);
+                int[] H = hash(ipass, Hsalt);
+                Bin.xorl(out, H); 
+                u = Bin.litob(H);
             }
-            int max = len;
+            int max = dkLen;
+            byte[] lout = Bin.litob(out);
             lp = Math.min(lp, max);
             for (int i = 0; i < lp; i++) {
                 int dest = i * gl + count;
-                if (dest >= len) {
+                if (dest >= dkLen) {
                     break;
                 }
-                gen[dest] = out[i];
+                gen[dest] = lout[i];
                 max--;
             }
         }
@@ -99,31 +115,30 @@ public class BCryptPBKDF implements KDF {
 
     /**
      * bcrypt_hash.
-     * @param hpass SHA512(password)
+     * @param key SHA512(password)
      * @param hsalt SHA512(salt | count)
      * @return 
      */
-    public byte[] hash(byte[] hpass, byte[] hsalt) {
+    int[] hash(int[] key, byte[] hsalt) {
+
+        int[] isalt = Bin.btoi(hsalt); //Blowfish.intLoop(hsalt); // 64bit の倍数にする
 
         Blowfish fish = new Blowfish();
         
-        int[] ipass = Blowfish.intLoop(hpass);
-        int[] isalt = Blowfish.intLoop(hsalt);
-        
         fish.initCipher();
-        fish.expandKey(isalt, ipass);
+        fish.expandKey(isalt, key);
 
         for (int i = 0; i < 64; i++) {
             fish.expandKey(isalt);
-            fish.expandKey(ipass);
+            fish.expandKey(key);
         }
         // initBCryptPBKDF ここまで
 
-        int[] cdata = CTEXT.clone();
+        int[] cdata = CTEXT;
         for (int i = 0; i < 64; i++) {
             cdata = fish.encrypt(cdata);
         }
         
-        return Bin.litob(cdata);
+        return cdata;
     }
 }

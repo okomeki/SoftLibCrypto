@@ -27,9 +27,9 @@ import net.siisise.security.block.Block;
  */
 public class PKCS7Padding extends BlockMode {
 
-    private int blockLength;
-    private final Packet encBuffer = new PacketA();
-    private final Packet decBuffer = new PacketA();
+    final int blockLength;
+    final Packet encBuffer = new PacketA();
+    final Packet decBuffer = new PacketA();
 
     public PKCS7Padding(Block block) {
         super(block);
@@ -43,7 +43,6 @@ public class PKCS7Padding extends BlockMode {
 
     @Override
     public int getBlockLength() {
-        blockLength = block.getBlockLength() / 8;
         return blockLength * 8;
     }
 
@@ -184,7 +183,6 @@ public class PKCS7Padding extends BlockMode {
             enc.write(block.encrypt(encBlock, 0, blockLength));
             Arrays.fill(encBlock, (byte)blockLength);
             enc.write(block.encrypt(encBlock, 0, blockLength));
-            throw new IllegalStateException();
         }
         return enc.toByteArray();
     }

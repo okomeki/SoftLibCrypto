@@ -16,6 +16,8 @@
 package net.siisise.security.ec;
 
 import java.math.BigInteger;
+import net.siisise.block.ReadableBlock;
+import net.siisise.ietf.pkcs1.PKCS1;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.security.math.BIGF;
 
@@ -221,6 +223,55 @@ public class ECCurvet<P extends ECCurvet.ECPointt> extends Curvet<P> implements 
         
         BigInteger y;
         throw new UnsupportedOperationException("まだない");
+    }
+
+    /**
+     * バイナリから座標変換.
+     * ECCurvep と同じかも
+     *
+     * @param code
+     * @return 座標Point
+     */
+    @Override
+    public P toPoint(byte[] code) {
+        ReadableBlock c = ReadableBlock.wrap(code);
+        int type = c.read();
+        int csize = c.size();
+        int qlen = (p.bitLength() + 7) / 8;
+        byte[] tmp = new byte[qlen];
+        switch (type) {
+            case 0: // ZERO
+                if (csize == 0) {
+                    return toPoint(BigInteger.ZERO, BigInteger.ZERO);
+                }
+                break;
+            case 2:
+                if (csize == qlen) {
+                    c.read(tmp);
+                    BigInteger x = PKCS1.OS2IP(tmp);
+                    return toPoint(x, false);
+                }
+                break;
+            case 3:
+                if (csize == qlen) {
+                    c.read(tmp);
+                    BigInteger x = PKCS1.OS2IP(tmp);
+                    return toPoint(x, true);
+                }
+                break;
+            case 4:
+                if (csize == 2 * qlen) {
+                    c.read(tmp);
+                    BigInteger x = PKCS1.OS2IP(tmp);
+                    c.read(tmp);
+                    BigInteger y = PKCS1.OS2IP(tmp);
+                    return toPoint(x, y);
+                }
+                break;
+            default:
+                break;
+        }
+        throw new IllegalStateException();
     }
 
     @Override

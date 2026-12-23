@@ -58,6 +58,11 @@ public class ECDSAPublicKey implements ECPublicKey {
         Q = curve.toPoint(x, y);
     }
 
+    public ECDSAPublicKey(ECCurve curve, byte[] code) {
+        this.curve = curve;
+        Q = curve.toPoint(code);
+    }
+
     /**
      *
      * @param curve

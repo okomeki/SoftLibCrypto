@@ -71,8 +71,7 @@ public class ECDSAKeyGen {
      */
     public ECDSAPublicKey decodePublic(AlgorithmIdentifier ai, byte[] pub) {
         ECCurvep curve = toCurve(ai);
-        ECCurvep.ECPointp p = curve.toPoint(pub);
-        return new ECDSAPublicKey(curve, p);
+        return new ECDSAPublicKey(curve, pub);
     }
 
     /**

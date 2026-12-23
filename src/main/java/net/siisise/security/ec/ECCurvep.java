@@ -228,6 +228,7 @@ public class ECCurvep<P extends ECCurvep.ECPointp> extends Curvep<P> implements 
      * @param code
      * @return 座標Point
      */
+    @Override
     public P toPoint(byte[] code) {
         ReadableBlock c = ReadableBlock.wrap(code);
         int type = c.read();

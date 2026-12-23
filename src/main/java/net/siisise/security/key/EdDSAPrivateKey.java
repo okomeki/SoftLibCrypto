@@ -41,8 +41,9 @@ public class EdDSAPrivateKey implements PrivateKey,ASN1PrivateKey {
 
     final EdWards curve;
     final byte[] key;
-    final BigInteger s;
     private final byte[] prefix;
+    // 公開鍵 s と 座標 A
+    final BigInteger s;
     private byte[] A;
 
     /**

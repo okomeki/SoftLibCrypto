@@ -529,7 +529,7 @@ public class Blowfish extends IntBlock {
      * 鍵拡張bcrypt用salt付き.
      * password 256バイト越えの場合は2aと2bの結果が違うのかも
      *
-     * @param salt salt
+     * @param salt salt 64bit単位であるといい
      * @param key password 72文字まで有効 NUL可
      */
     public void expandKey(int[] salt, int[] key) {

@@ -77,6 +77,11 @@ public class OpenSSLPBES1 extends PBES1 {
      * @param password パスワード
      */
     public void init(String alg, byte[] password) {
+        Block b = toBlock(alg);
+        init(b, new MD5(), password);
+    }
+    
+    public static Block toBlock(String alg) {
         Block b;
         String[] algp = alg.split("-");
         int off = 1;
@@ -120,8 +125,7 @@ public class OpenSSLPBES1 extends PBES1 {
         } else {
             throw new UnsupportedOperationException(alg);
         }
-        
-        init(b, new MD5(), password);
+        return b;
     }
 
     /**
