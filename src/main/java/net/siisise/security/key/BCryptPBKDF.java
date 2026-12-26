@@ -34,12 +34,12 @@ public class BCryptPBKDF implements PBKDF {
     int len;
 
     /**
-     * 
+     * init
+     * @param salt salt
      * @param rounds cost かもしれない
-     * @param salt
      * @param len 23くらい?
      */
-    public void init(int rounds, byte[] salt, int len) {
+    public void init(byte[] salt, int rounds, int len) {
         init(salt, rounds);
         if (len <= 0) {
             throw new IllegalStateException();
@@ -48,11 +48,11 @@ public class BCryptPBKDF implements PBKDF {
     }
 
     @Override
-    public void init(byte[] salt, int c) {
-        if (c < 1 || salt == null || salt.length == 0) {
+    public void init(byte[] salt, int rounds) {
+        if (rounds < 1 || salt == null || salt.length == 0) {
             throw new IllegalStateException();
         }
-        rounds = c;
+        this.rounds = rounds;
         this.salt = salt.clone();
     }
 
@@ -69,6 +69,8 @@ public class BCryptPBKDF implements PBKDF {
     /**
      * bcrypt pbkdf 主処理.
      * @param password password
+     * @param salt salt
+     * @param c rounds
      * @param dkLen 出力長 byte
      * @return 
      */
@@ -81,8 +83,7 @@ public class BCryptPBKDF implements PBKDF {
             throw new IllegalStateException();
         }
         SHA512 sha = new SHA512();
-        byte[] Hpass = sha.digest(password);
-        int[] ipass = Bin.btoi(Hpass); // Blowfish.intLoop(Hpass);
+        int[] ipass = Bin.btoi(sha.digest(password)); // Blowfish.intLoop(Hpass);
         
         byte[] gen = new byte[dkLen];
         int gl = (dkLen + 31) / 32;

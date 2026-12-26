@@ -18,10 +18,9 @@ package net.siisise.security.key;
 import java.math.BigInteger;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.util.HashMap;
-import java.util.Map;
 import net.siisise.ietf.pkcs.asn1.AlgorithmIdentifier;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
+import net.siisise.security.ec.ECCurve;
 import net.siisise.security.ec.ECCurvep;
 import net.siisise.security.ec.EllipticCurve;
 
@@ -58,7 +57,7 @@ public class ECDSAKeyGen {
      * @return Private Key 秘密鍵
      */
     public static ECDSAPrivateKey decodePrivate(AlgorithmIdentifier ai, byte[] prv) {
-        ECCurvep curve = toCurve(ai);
+        ECCurve curve = toCurve(ai);
         return new ECDSAPrivateKey(curve, prv);
     }
 
@@ -70,7 +69,7 @@ public class ECDSAKeyGen {
      * @return Public Key 公開鍵
      */
     public ECDSAPublicKey decodePublic(AlgorithmIdentifier ai, byte[] pub) {
-        ECCurvep curve = toCurve(ai);
+        ECCurve curve = toCurve(ai);
         return new ECDSAPublicKey(curve, pub);
     }
 
@@ -80,31 +79,13 @@ public class ECDSAKeyGen {
      * @param ai ECDSA OID
      * @return ECC
      */
-    static ECCurvep toCurve(AlgorithmIdentifier ai) {
+    static ECCurve toCurve(AlgorithmIdentifier ai) {
         if (ai.parameters instanceof OBJECTIDENTIFIER) {
-            return getCurve((OBJECTIDENTIFIER) ai.parameters);
+            ECCurve crv = EllipticCurve.OID((OBJECTIDENTIFIER) ai.parameters);
+            if (crv != null) {
+                return crv;
+            }
         }
-
         throw new UnsupportedOperationException();
-    }
-
-    static Map<OBJECTIDENTIFIER, ECCurvep> curves = new HashMap<>();
-
-    static {
-        curves.put(EllipticCurve.P192.oid, EllipticCurve.P192);
-        curves.put(EllipticCurve.P224.oid, EllipticCurve.P224);
-        curves.put(EllipticCurve.P256.oid, EllipticCurve.P256);
-        curves.put(EllipticCurve.P384.oid, EllipticCurve.P384);
-        curves.put(EllipticCurve.P521.oid, EllipticCurve.P521);
-        curves.put(EllipticCurve.secp256k1.oid, EllipticCurve.secp256k1);
-    }
-
-    /**
-     * 楕円曲線取得.
-     * @param oid ECC OID
-     * @return ECC
-     */
-    private static ECCurvep getCurve(OBJECTIDENTIFIER oid) {
-        return curves.get(oid);
     }
 }

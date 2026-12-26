@@ -105,6 +105,8 @@ ECDH
 - KMACKDF
 - OpenSSL
   - PBKDF1改
+- OpenSSH
+  - Bcrypt-PBKDF
 - etc...
 
 ## Stream 暗号
@@ -201,7 +203,7 @@ JDK11以降用 module対応っぽい版
 <dependency>
     <groupId>net.siisise</groupId>
     <artifactId>softlib-crypto.module</artifactId>
-    <version>1.0.8</version>
+    <version>1.1.0</version>
     <type>jar</type>
 </dependency>
 ~~~
@@ -214,7 +216,7 @@ JDK8用
     <type>jar</type>
 </dependency>
 ~~~
-バージョンは 1.0.8 です。
-開発版は1.0.9-SNAPSHOTかも。
+バージョンは 1.1.0 です。
+開発版は1.1.1-SNAPSHOTかも。
 
 

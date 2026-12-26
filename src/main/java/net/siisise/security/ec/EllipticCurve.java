@@ -16,6 +16,10 @@
 package net.siisise.security.ec;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.siisise.bind.format.TypeFormat;
 import net.siisise.ietf.pkcs1.PKCS1;
 import net.siisise.io.PacketA;
@@ -31,6 +35,12 @@ import net.siisise.iso.asn1.tag.SEQUENCEMap;
  */
 public abstract class EllipticCurve {
 
+    static final List<EllipticCurve> ALL = new ArrayList<>();
+    static final List<EllipticCurve> LIST = new ArrayList<>();
+    static final List<EllipticCurve> OBSOLO_LIST = new ArrayList<>();
+    static final Map<String,EllipticCurve> OIDMAP = new HashMap<>();
+    static final Map<String,EllipticCurve> CODEMAP = new HashMap<>();
+    
     /**
      * Curvep 内に移動するかも
      */
@@ -305,8 +315,11 @@ public abstract class EllipticCurve {
     public static final ECCurvep secp160r2; // SEC 2
     public static final ECCurvep secp192k1; // SEC 2
     public static final ECCurvep secp192r1;
+    public static final ECCurvep secp224r1;
     public static final ECCurvep secp256r1;
     public static final ECCurvep secp256k1;
+    public static final ECCurvep secp384r1;
+    public static final ECCurvep secp521r1;
 
     @Deprecated
     public static final ECCurvet sect113r1; // 仮
@@ -384,7 +397,7 @@ public abstract class EllipticCurve {
 //    public static EdWards Ed25519;
 //    public static EdWards Ed448;
     static {
-
+        
         secp192r1 = P192 = new ECCurvep(new OBJECTIDENTIFIER("1.2.840.10045.3.1.1"),
                 new BigInteger("fffffffffffffffffffffffffffffffeffffffffffffffff", 16), // p
                 -3, // new BigInteger("fffffffffffffffffffffffffffffffefffffffffffffffc", 16), // a
@@ -540,7 +553,7 @@ public abstract class EllipticCurve {
                 new BigInteger("9b2f2f6d9c5628a7844163d015be86344082aa88d95e2f9d", 16),
                 new BigInteger("fffffffffffffffffffffffe26f2fc170f69466a74defd8d", 16),
                 1);
-        P224 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.33"),
+        secp224r1 = P224 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.33"),
                 new BigInteger("ffffffffffffffffffffffffffffffff000000000000000000000001", 16),
                 -3,
                 new BigInteger("b4050a850c04b3abf54132565044b0b7d7bfd8ba270b39432355ffb4", 16),
@@ -548,7 +561,7 @@ public abstract class EllipticCurve {
                 new BigInteger("bd376388b5f723fb4c22dfe6cd4375a05a07476444d5819985007e34", 16),
                 new BigInteger("ffffffffffffffffffffffffffff16a2e0b8f03e13dd29455c5c2a3d", 16),
                 1);
-        P384 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.34"),
+        secp384r1 = P384 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.34"),
                 new BigInteger("fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff", 16),
                 -3,
                 new BigInteger("b3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef", 16),
@@ -556,7 +569,7 @@ public abstract class EllipticCurve {
                 new BigInteger("3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f", 16),
                 new BigInteger("ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973", 16),
                 1);
-        P521 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.35"),
+        secp521r1 = P521 = new ECCurvep(new OBJECTIDENTIFIER("1.3.132.0.35"),
                 new BigInteger("01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 16),
                 -3, // a
                 new BigInteger("0051953eb9618e1c9a1f929a21a0b68540eea2da725b99b315f3b8b489918ef109e156193951ec7e937b1652c0bd3bb1bf073573df883d2c34f1ef451fd46b503f00", 16),
@@ -596,6 +609,87 @@ public abstract class EllipticCurve {
                 new BigInteger("037bf27342da639b6dccfffeb73d69d78c6c27a6009cbbca1980f8533921e8a684423e43bab08a576291af8f461bb2a8b3531d2f0485c19b16e2f1516e23dd3c1a4827af1b8ac15b", 16),
                 new BigInteger("03ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe661ce18ff55987308059b186823851ec7dd9ca1161de93d5174d66e8382e9bb2fe84e47", 16),
                 2);
+        OBSOLO_LIST.add(P192);
+        OBSOLO_LIST.add(K163);
+        OBSOLO_LIST.add(sect163r1);
+        OBSOLO_LIST.add(sect239k1);
+        OBSOLO_LIST.add(sect113r1);
+        OBSOLO_LIST.add(secp160r1);
+        OBSOLO_LIST.add(secp160k1);
+        OBSOLO_LIST.add(B163);
+        OBSOLO_LIST.add(K283);
+        OBSOLO_LIST.add(B283);
+        OBSOLO_LIST.add(K233);
+        OBSOLO_LIST.add(B233);
+        OBSOLO_LIST.add(secp128r1);
+        OBSOLO_LIST.add(secp128r2);
+        OBSOLO_LIST.add(secp160r2);
+        OBSOLO_LIST.add(secp192k1);
+        OBSOLO_LIST.add(P224);
+        OBSOLO_LIST.add(secp256k1);
+        OBSOLO_LIST.add(K409);
+        OBSOLO_LIST.add(B409);
+        OBSOLO_LIST.add(K571);
+        OBSOLO_LIST.add(B571);
+        LIST.add(P256);
+        LIST.add(P384);
+        LIST.add(P521);
+
+        ALL.addAll(LIST);
+        ALL.addAll(OBSOLO_LIST);
+        for (EllipticCurve crv : ALL) {
+            OIDMAP.put(crv.getOID().getValue(), crv);
+            CODEMAP.put(crv.getOID().getValue(), crv);
+        }
+        CODEMAP.put("P-192", P192);
+        CODEMAP.put("P-224", P224);
+        CODEMAP.put("P-256", P256);
+        CODEMAP.put("P-384", P384);
+        CODEMAP.put("P-521", P521);
+        CODEMAP.put("nistk163", K163);
+        CODEMAP.put("nistp192", P192);
+        CODEMAP.put("nistp224", P224);
+        CODEMAP.put("nistk233", K233);
+        CODEMAP.put("nistb233", B233);
+        CODEMAP.put("nistk283", K283);
+        CODEMAP.put("nistp256", P256);
+        CODEMAP.put("nistp384", P384);
+        CODEMAP.put("nistk409", K409);
+        CODEMAP.put("nistb409", B409);
+        CODEMAP.put("nistp521", P521);
+        CODEMAP.put("nistt571", K571); // RFC 誤字対応
+        CODEMAP.put("nistk571", K571);
+        CODEMAP.put("nistb571", B571);
+        CODEMAP.put("sect163k1", sect163k1);
+        CODEMAP.put("secp192r1", secp192r1);
+        CODEMAP.put("secp224r1", secp224r1);
+        CODEMAP.put("sect233k1", sect233k1);
+        CODEMAP.put("sect233r1", sect233r1);
+        CODEMAP.put("secp256r1", secp256r1);
+        CODEMAP.put("sect283k1", sect283k1);
+        CODEMAP.put("secp384r1", secp384r1);
+        CODEMAP.put("sect409k1", sect409k1);
+        CODEMAP.put("sect409r1", sect409r1);
+        CODEMAP.put("secp521r1", secp521r1);
+        CODEMAP.put("sect571k1", sect571k1);
+        CODEMAP.put("sect571r1", sect571k1);
+        CODEMAP.put("secp256k1", secp256k1);
     }
 
+    public static ECCurve OID(OBJECTIDENTIFIER oid) {
+        return (ECCurve)OIDMAP.get(oid.getValue());
+    }
+
+    public static ECCurve CODE(String code) {
+        return (ECCurve)CODEMAP.get(code);
+    }
+    
+    public static ECCurve find(ECCurve ec) {
+        for (EllipticCurve c : ALL) {
+            if (c.equals(ec)) {
+                return (ECCurve)c;
+            }
+        }
+        return ec;
+    }
 }

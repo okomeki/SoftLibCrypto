@@ -30,7 +30,6 @@ import net.siisise.io.PacketA;
 import net.siisise.iso.asn1.tag.ASN1DERFormat;
 import net.siisise.iso.asn1.tag.OBJECTIDENTIFIER;
 import net.siisise.iso.asn1.tag.OCTETSTRING;
-import net.siisise.iso.asn1.tag.SEQUENCE;
 import net.siisise.iso.asn1.tag.SEQUENCEMap;
 import net.siisise.lang.Bin;
 import net.siisise.security.digest.BlockMessageDigest;

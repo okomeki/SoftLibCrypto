@@ -75,7 +75,7 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
 
     /**
      * Java ECDSA Specからの変換.
-     *
+     * ToDo: OID特定
      * @param spec Spec
      * @return 曲線
      */
@@ -83,22 +83,26 @@ public class ECDSA extends Output.AbstractOutput implements SignVerify {
         java.security.spec.EllipticCurve c = spec.getCurve();
         ECField field = c.getField();
         ECPoint g = spec.getGenerator();
+        ECCurve ec;
         if (field instanceof ECFieldFp) {
             ECFieldFp fp = (ECFieldFp) field;
-            return new ECCurvep(fp.getP(),
+            ec = new ECCurvep(fp.getP(),
                     c.getA(), c.getB(),
                     g.getAffineX(), g.getAffineY(),
                     spec.getOrder(), spec.getCofactor());
         } else if (field instanceof ECFieldF2m) {
             ECFieldF2m f2m = (ECFieldF2m) field;
-            g = spec.getGenerator();
-            return new ECCurvet(f2m.getReductionPolynomial(),
+            ec = new ECCurvet(f2m.getReductionPolynomial(),
                     c.getA(), c.getB(),
                     g.getAffineX(), g.getAffineY(),
                     spec.getOrder(), spec.getCofactor());
         } else {
             throw new UnsupportedOperationException();
         }
+        if (ec.getOID() == null) {
+            return (ECCurve)EllipticCurve.find(ec);
+        }
+        return ec;
     }
 
     /**

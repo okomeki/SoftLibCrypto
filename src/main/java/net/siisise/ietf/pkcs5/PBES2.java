@@ -31,22 +31,25 @@ import net.siisise.security.mac.MAC;
  * A.4. PBES2
  */
 public class PBES2 implements PBES {
+
     public static final OBJECTIDENTIFIER id_PBES2 = PBKDF2.PKCS5.sub(13);
-    private PBKDF2 kdf;
+    private PBKDF kdf;
     private Block block;
     // 1つなので仮
     private byte[][] params;
 
     /**
      * PBKDF2を指定して初期化.
+     *
      * @param kdf PBKDF2
      */
-    public PBES2(PBKDF2 kdf) {
+    public PBES2(PBKDF kdf) {
         this.kdf = kdf;
     }
 
     /**
      * MACアルゴリズムを指定して初期化.
+     *
      * @param hmac PBKDF2用疑似乱数関数 MAC PRF
      */
     public PBES2(MAC hmac) {
@@ -60,11 +63,11 @@ public class PBES2 implements PBES {
     public PBES2() {
         kdf = new PBKDF2();
     }
-    
+
     /**
      * hmac は設定済みのものを使う版.
      * password, salt, c から dk を作って block を初期化する.
-     * 
+     *
      * @param block XXX-CBC
      * @param password password
      * @param salt salt
@@ -78,13 +81,13 @@ public class PBES2 implements PBES {
 
     /**
      * 初期化.
-     * 
+     *
      * @param block 利用する暗号
      * @param password 鍵に利用するパスワード
      * @param kdf hmac, salt, c 設定済み PBKDF2
      * @return 設定済み暗号
      */
-    public Block init(Block block, byte[] password, PBKDF2 kdf) {
+    public Block init(Block block, byte[] password, PBKDF kdf) {
         this.kdf = kdf;
         int[] nlen = block.getParamLength();
         int[] dkLens = new int[nlen.length];
@@ -97,6 +100,7 @@ public class PBES2 implements PBES {
         this.block = block;
         return block;
     }
+
     /*
      * saltをIVに使用する想定の仮.
      * @param block
@@ -105,7 +109,7 @@ public class PBES2 implements PBES {
      * @param c iteration count
      * @return 
      */
-/*    public Block initAndSalt(Block block, byte[] password, byte[] salt, int c) {
+ /*    public Block initAndSalt(Block block, byte[] password, byte[] salt, int c) {
         int[] nlen = block.getParamLength();
         nlen = new int[] {nlen[0]};
         int[] blen = new int[nlen.length];
@@ -121,25 +125,27 @@ public class PBES2 implements PBES {
         this.block = block;
         return block;
     }
-*/    
+     */
     /**
      * パスワードを利用した暗号の初期設定.
-     * 
+     *
      * @param block XXX-CBC
-     * @param hmac PBKDF2用疑似乱数関数 MAC PRF
+     * @param mac PBKDF2用疑似乱数関数 MAC PRF
      * @param password password
      * @param salt salt
      * @param c iteration count
      * @return ブロック暗号
      */
-    public Block init(Block block, MAC hmac, byte[] password, byte[] salt, int c) {
-        kdf.init(hmac, salt, c);
+    public Block init(Block block, MAC mac, byte[] password, byte[] salt, int c) {
+        kdf = new PBKDF2(mac);
+        kdf.init(salt, c);
         init(block, password);
         return block;
     }
 
     /**
      * PBES2params から生成したあとパスワードだけ
+     *
      * @param block 暗号
      * @param password パスワード
      */
@@ -155,9 +161,10 @@ public class PBES2 implements PBES {
 //        block.init(dk); // k, iv
         init(password);
     }
-    
+
     /**
      * iv設定用(仮)
+     *
      * @param params iv
      */
     public void setParam(byte[]... params) {
@@ -167,11 +174,13 @@ public class PBES2 implements PBES {
     /**
      * PBES2Paramからの生成想定.
      * iv 設定済みの場合はkeyのみ設定.
+     *
      * @param password パスワード
      */
+    @Override
     public void init(byte[] password) {
         int[] ps = block.getParamLength();
-        if ( params == null ) { // ivの初期値がないとき
+        if (params == null) { // ivの初期値がないとき
             params = new byte[0][];
         }
         int genCount = ps.length - params.length;
@@ -185,9 +194,9 @@ public class PBES2 implements PBES {
 //        int s = (ps[0] + 7) / 8;
 //        byte[] key = Arrays.copyOfRange(genCode1, 0, s);
 
-        // 分割生成のパターン
+// 分割生成のパターン
         int[] gs = new int[genCount];
-        for ( int i = 0; i < genCount; i++) {
+        for (int i = 0; i < genCount; i++) {
             gs[i] = (ps[i] + 7) / 8;
         }
         byte[][] genCode = kdf.pbkdf(password, gs);
@@ -195,7 +204,7 @@ public class PBES2 implements PBES {
         byte[][] prs = new byte[ps.length][];
 //        prs[0] = Arrays.copyOfRange(key, 0, s);
         System.arraycopy(genCode, 0, prs, 0, genCode.length);
-        if ( params.length >= 1) {
+        if (params.length >= 1) {
             System.arraycopy(params, 0, prs, genCount, params.length);
 //            prs[1] = params[0];
         } else {
@@ -206,6 +215,7 @@ public class PBES2 implements PBES {
 
     /**
      * ブロック長.
+     *
      * @return ブロック長
      */
     @Override
@@ -215,7 +225,7 @@ public class PBES2 implements PBES {
 
     /**
      * メッセージ1つを暗号化する.
-     * 
+     *
      * @param message Message メッセージ
      * @return ブロック長にpaddingされたメッセージの暗号
      */
@@ -226,6 +236,7 @@ public class PBES2 implements PBES {
 
     /**
      * 復号.
+     *
      * @param c 暗号
      * @return Message 元メッセージ
      */
@@ -240,6 +251,7 @@ public class PBES2 implements PBES {
 
     /**
      * なんとなくAES-CBCっぽい暗号化で作る.
+     *
      * @param message 原文
      * @param password パスワード
      * @return 暗号文
@@ -253,10 +265,10 @@ public class PBES2 implements PBES {
         SEQUENCEMap map = new SEQUENCEMap();
         map.put("keyDerivationFunc", new AlgorithmIdentifier(PBES2.id_PBES2, pa.encode()));
         map.put("encryptionScheme", new OCTETSTRING(c));
-        
+
         return (byte[]) map.rebind(ASN1X690.DER);
     }
-    
+
     public static byte[] decryptAll(byte[] compress, byte[] password) {
         SEQUENCE p8c = (SEQUENCE) ASN1Util.toASN1(compress);
         return decryptAll(p8c, password);

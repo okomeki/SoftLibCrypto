@@ -35,13 +35,13 @@ public class PBKDF2 implements PBKDF {
     public static final OBJECTIDENTIFIER PKCS5 = PKCS1.PKCS.sub(5); // pkcs-5
     public static final OBJECTIDENTIFIER OID = PKCS5.sub(12); // id-PBKDF2
 
+    private MAC prf;
     byte[] salt;
     /**
      * iterationCount
      */
     int c;
     int dkLen;
-    private MAC prf;
 
     /**
      * デフォルトPRFはHMAC-SHA-1
@@ -125,8 +125,7 @@ public class PBKDF2 implements PBKDF {
      * @param dkLen 派生鍵出力長
      */
     public void init(byte[] salt, int c, int dkLen) {
-        this.salt = salt;
-        this.c = c;
+        init(salt, c);
         this.dkLen = dkLen;
     }
 

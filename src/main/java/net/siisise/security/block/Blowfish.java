@@ -497,7 +497,7 @@ public class Blowfish extends IntBlock {
     /**
      * 鍵拡張.
      * salt 省略しただけ
-     * @param key key
+     * @param key key 72byte ( 18 )
      */
     public void expandKey(int[] key) {
         // setting up the P-array
@@ -518,10 +518,11 @@ public class Blowfish extends IntBlock {
 
         // 3.1.3 Setting up the S-boxes
         for (int i = 0; i < 4; i++) {
+            int[] si = S[i]; 
             for (int j = 0; j < 256; j += 2) {
                 d = encrypt(d, 0);
-                S[i][j] = d[0];
-                S[i][j + 1] = d[1];
+                si[j] = d[0];
+                si[j + 1] = d[1];
             }
         }
     }
@@ -530,7 +531,7 @@ public class Blowfish extends IntBlock {
      * password 256バイト越えの場合は2aと2bの結果が違うのかも
      *
      * @param salt salt 64bit単位であるといい
-     * @param key password 72文字まで有効 NUL可
+     * @param key password 72文字まで有効 NUL可 int 18
      */
     public void expandKey(int[] salt, int[] key) {
         int saltlen = salt.length;
@@ -547,32 +548,37 @@ public class Blowfish extends IntBlock {
         }
 
         for (int i = 0; i < 4; i++) {
+            int ix = i * 256 + N + 2;
+            int[] si = S[i];
             for (int j = 0; j < 256; j += 2) {
                 // Pでsaltを奇数個使用したので後ろから使う
-                Bin.xorl(d, salt, (j + N + 2) % saltlen, 2);
+                Bin.xorl(d, salt, (ix + j) % saltlen, 2);
                 d = encrypt(d, 0);
-                S[i][j] = d[0];
-                S[i][j + 1] = d[1];
+                si[j] = d[0];
+                si[j + 1] = d[1];
             }
         }
     }
 
     /**
-     * ループ展開要素のint化.
-     * @param src salt または key 2バイト以上?
+     * ループ展開要素の64bit化.
+     * @param src salt または key
      * @return 
      */
     public static int[] intLoop(byte[] src) {
-        int saltlen;
-        if (src.length % 4 != 0) {
-            saltlen = src.length;
-            byte[] tmp = new byte[src.length * 4];
-            for (int i = 0; i < 4; i++) {
-                System.arraycopy(src, 0, tmp, i * saltlen, saltlen);
+        int saltlen = src.length;
+        while (saltlen % 8 != 0) {
+            saltlen <<= 1;
+        }
+        byte[] tmp = new byte[saltlen];
+        if (tmp.length > src.length) {
+            for (int offset = 0; offset < saltlen; offset += src.length) {
+                System.arraycopy(src, 0, tmp, offset, src.length);
             }
             return Bin.btoi(tmp);
         } else {
             return Bin.btoi(src);
+            
         }
         
     }
